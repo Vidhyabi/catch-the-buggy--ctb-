@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   LayoutDashboard,
   Car,
@@ -15,6 +15,14 @@ import { Buggies } from "./components/Buggies";
 import { Drivers } from "./components/Drivers";
 import { Staff } from "./components/Staff";
 import { Requests } from "./components/Requests";
+import { NotificationsPanel } from "./components/NotificationsPanel";
+import {
+  Notification,
+  NotificationType,
+  NotificationPriority,
+  ZoneId,
+  RequestRaisedBy,
+} from "./types";
 
 // Define the navigation tabs
 const NAV_TABS = [
@@ -25,8 +33,258 @@ const NAV_TABS = [
   { name: "Requests", icon: FileText },
 ];
 
+// Helper function to format timestamps
+const formatTimestamp = (timestamp: string): string => {
+  const now = new Date();
+  const time = new Date(timestamp);
+  const diffMs = now.getTime() - time.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return "just now";
+  if (diffMins < 60) return `${diffMins} min ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const notificationDate = new Date(
+    time.getFullYear(),
+    time.getMonth(),
+    time.getDate()
+  );
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  if (notificationDate.getTime() === today.getTime()) return "Today";
+  if (notificationDate.getTime() === yesterday.getTime()) return "Yesterday";
+
+  return time.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: time.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+  });
+};
+
+// Mock notification data
+const createMockNotifications = (): Notification[] => {
+  const now = new Date();
+  const notifications: Notification[] = [
+    // Emergency
+    {
+      id: "N001",
+      type: NotificationType.Emergency,
+      priority: NotificationPriority.Critical,
+      title: "Medical Emergency",
+      message:
+        "Medical emergency reported at Villa 110. Immediate response required.",
+      zone: ZoneId.B,
+      raisedBy: RequestRaisedBy.Emergency,
+      timestamp: new Date(now.getTime() - 2 * 60000).toISOString(), // 2 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 2 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R013",
+    },
+    {
+      id: "N002",
+      type: NotificationType.Emergency,
+      priority: NotificationPriority.Critical,
+      title: "Emergency Response Completed",
+      message:
+        "Emergency response at Beach Shack has been completed successfully.",
+      zone: ZoneId.E,
+      raisedBy: RequestRaisedBy.Emergency,
+      timestamp: new Date(now.getTime() - 35 * 60000).toISOString(), // 35 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 35 * 60000).toISOString()
+      ),
+      isRead: true,
+      relatedRequestId: "R014",
+    },
+    // VIP
+    {
+      id: "N003",
+      type: NotificationType.VIP,
+      priority: NotificationPriority.High,
+      title: "VIP Request Pending",
+      message:
+        "VIP guest at Villa 105 has requested pickup. Priority handling required.",
+      zone: ZoneId.B,
+      raisedBy: RequestRaisedBy.VIP,
+      timestamp: new Date(now.getTime() - 1 * 60000).toISOString(), // 1 min ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 1 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R005",
+    },
+    {
+      id: "N004",
+      type: NotificationType.VIP,
+      priority: NotificationPriority.High,
+      title: "VIP Request Assigned",
+      message:
+        "VIP request from Grand Lobby has been assigned to driver Jessica Lee.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.VIP,
+      timestamp: new Date(now.getTime() - 3 * 60000).toISOString(), // 3 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 3 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R012",
+    },
+    // Supervisor
+    {
+      id: "N005",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.High,
+      title: "Zone Coordination Required",
+      message:
+        "Supervisor request: Handle VIP request at Villa 102. Zone A coordination needed.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 4 * 60000).toISOString(), // 4 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 4 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R007",
+    },
+    {
+      id: "N006",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Critical,
+      title: "Routing Issue Resolved",
+      message:
+        "Routing issue in Zone C has been resolved by driver Alex Rodriguez.",
+      zone: ZoneId.C,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 10 * 60000).toISOString(), // 10 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 10 * 60000).toISOString()
+      ),
+      isRead: true,
+      relatedRequestId: "R008",
+    },
+    // Driver
+    {
+      id: "N007",
+      type: NotificationType.Driver,
+      priority: NotificationPriority.Normal,
+      title: "Driver Break Request",
+      message: "Driver has requested break time. Current location: Zone A.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Driver,
+      timestamp: new Date(now.getTime() - 6 * 60000).toISOString(), // 6 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 6 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R009",
+    },
+    {
+      id: "N008",
+      type: NotificationType.Driver,
+      priority: NotificationPriority.Normal,
+      title: "Equipment Check Completed",
+      message:
+        "Driver Mike Thompson has completed equipment check at Workshop.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Driver,
+      timestamp: new Date(now.getTime() - 20 * 60000).toISOString(), // 20 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 20 * 60000).toISOString()
+      ),
+      isRead: true,
+      relatedRequestId: "R010",
+    },
+    // Maintenance
+    {
+      id: "N009",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Critical,
+      title: "Buggy Maintenance Required",
+      message:
+        "Buggy A3 requires immediate maintenance. Low battery and mechanical issues reported.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Maintenance,
+      timestamp: new Date(now.getTime() - 3 * 60000).toISOString(), // 3 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 3 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R011",
+    },
+    {
+      id: "N010",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "Charging Station Repair",
+      message:
+        "Charging station repair in progress at Zone D. Assigned to driver Patricia Moore.",
+      zone: ZoneId.D,
+      raisedBy: RequestRaisedBy.Maintenance,
+      timestamp: new Date(now.getTime() - 7 * 60000).toISOString(), // 7 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 7 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R012",
+    },
+    {
+      id: "N011",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "Scheduled Maintenance",
+      message:
+        "Routine maintenance scheduled for Buggy #12 has been completed.",
+      zone: ZoneId.B,
+      raisedBy: RequestRaisedBy.Maintenance,
+      timestamp: new Date(now.getTime() - 60 * 60000).toISOString(), // 1 hour ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 60 * 60000).toISOString()
+      ),
+      isRead: true,
+    },
+  ];
+
+  return notifications;
+};
+
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState("Dashboard");
+  const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>(
+    createMockNotifications()
+  );
+
+  // Calculate unread count
+  const unreadCount = useMemo(() => {
+    return notifications.filter((n) => !n.isRead).length;
+  }, [notifications]);
+
+  // Handle mark as read
+  const handleMarkAsRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
+  };
+
+  // Handle assign buggy (placeholder)
+  const handleAssignBuggy = (id: string) => {
+    console.log("Assign buggy for notification:", id);
+    // TODO: Implement buggy assignment logic
+  };
+
+  // Handle view on map (placeholder)
+  const handleViewOnMap = (zone: ZoneId) => {
+    console.log("View zone on map:", zone);
+    setActiveTab("Dashboard");
+    setIsNotificationPanelOpen(false);
+    // TODO: Implement map navigation with zone highlight
+  };
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-slate-50 font-inter text-slate-900">
@@ -72,9 +330,14 @@ const App: React.FC = () => {
           })}
 
           {/* Notifications Badge (Separate from tabs) */}
-          <button className="relative p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white ml-2">
+          <button
+            onClick={() => setIsNotificationPanelOpen(!isNotificationPanelOpen)}
+            className="relative p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white ml-2 transition-colors"
+          >
             <Bell size={18} />
-            <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#efc07b]" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+            )}
           </button>
         </nav>
 
@@ -113,6 +376,17 @@ const App: React.FC = () => {
         {activeTab === "Staff" && <Staff />}
         {activeTab === "Requests" && <Requests />}
       </main>
+
+      {/* Notification Panel */}
+      {isNotificationPanelOpen && (
+        <NotificationsPanel
+          notifications={notifications}
+          onClose={() => setIsNotificationPanelOpen(false)}
+          onMarkAsRead={handleMarkAsRead}
+          onAssignBuggy={handleAssignBuggy}
+          onViewOnMap={handleViewOnMap}
+        />
+      )}
     </div>
   );
 };

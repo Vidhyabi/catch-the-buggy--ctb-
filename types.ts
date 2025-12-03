@@ -120,15 +120,25 @@ export interface StaffMember {
 
 export enum RequestStatus {
   Pending = "Pending",
-  InProgress = "In Progress",
+  Assigned = "Assigned",
+  EnRoute = "En Route",
   Completed = "Completed",
   Cancelled = "Cancelled",
 }
 
 export enum RequestPriority {
-  High = "High",
   Normal = "Normal",
-  Low = "Low",
+  VIP = "VIP",
+  Critical = "Critical",
+}
+
+export enum RequestRaisedBy {
+  Guest = "Guest",
+  VIP = "VIP",
+  Supervisor = "Supervisor",
+  Driver = "Driver",
+  Maintenance = "Maintenance",
+  Emergency = "Emergency",
 }
 
 export interface Request {
@@ -136,6 +146,8 @@ export interface Request {
   requestNumber: string;
   status: RequestStatus;
   priority: RequestPriority;
+  raisedBy: RequestRaisedBy;
+  requestType: string;
   pickupLocation: string;
   dropoffLocation: string;
   pickupZone: ZoneId;
@@ -148,4 +160,37 @@ export interface Request {
   estimatedPickup: string | null;
   completedAt: string | null;
   notes: string | null;
+  timeline: Array<{
+    status: RequestStatus;
+    timestamp: string;
+    note?: string;
+  }>;
+}
+
+export enum NotificationType {
+  Emergency = "Emergency",
+  VIP = "VIP",
+  Supervisor = "Supervisor",
+  Driver = "Driver",
+  Maintenance = "Maintenance",
+}
+
+export enum NotificationPriority {
+  Normal = "Normal",
+  High = "High",
+  Critical = "Critical",
+}
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  priority: NotificationPriority;
+  title: string;
+  message: string;
+  zone: ZoneId;
+  raisedBy: RequestRaisedBy;
+  timestamp: string; // ISO timestamp for sorting
+  displayTime: string; // Formatted: "just now", "3 min ago", "Today", "Yesterday"
+  isRead: boolean;
+  relatedRequestId?: string;
 }
