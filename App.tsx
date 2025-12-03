@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import { Dashboard } from "./components/Dashboard";
 import { Buggies } from "./components/Buggies";
+import { Drivers } from "./components/Drivers";
+import { Staff } from "./components/Staff";
+import { Requests } from "./components/Requests";
 
 // Define the navigation tabs
 const NAV_TABS = [
@@ -106,21 +109,9 @@ const App: React.FC = () => {
       <main className="w-full max-w-[1600px] mx-auto">
         {activeTab === "Dashboard" && <Dashboard />}
         {activeTab === "Buggies" && <Buggies />}
-
-        {/* Placeholder for other tabs */}
-        {["Drivers", "Staff", "Requests"].includes(activeTab) && (
-          <div className="flex flex-col items-center justify-center min-h-[600px] text-slate-400">
-            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">
-              <Settings size={32} className="text-slate-300" />
-            </div>
-            <h2 className="text-xl font-bold text-slate-600 mb-2">
-              {activeTab} Module
-            </h2>
-            <p className="text-sm">
-              This module is currently under development.
-            </p>
-          </div>
-        )}
+        {activeTab === "Drivers" && <Drivers />}
+        {activeTab === "Staff" && <Staff />}
+        {activeTab === "Requests" && <Requests />}
       </main>
     </div>
   );
