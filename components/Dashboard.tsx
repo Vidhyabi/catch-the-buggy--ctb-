@@ -908,23 +908,23 @@ export const Dashboard: React.FC = () => {
     },
   ];
 
-  // Get buggy status color
+  // Get buggy status color - fully saturated bright colors
   const getBuggyStatusColor = (
     status: BuggyStatus | "Low Battery" | "En Route"
   ): string => {
     switch (status) {
       case BuggyStatus.Active:
-        return "#00B341"; // Green
+        return "#00D26A"; // Bright Green
       case "En Route":
         return "#007BFF"; // Blue
       case BuggyStatus.Idle:
-        return "#FFB300"; // Orange/Yellow
+        return "#FFB800"; // Bright Yellow/Orange
       case "Low Battery":
         return "#FF3B30"; // Red
       case BuggyStatus.Charging:
-        return "#8E44AD"; // Purple
+        return "#0094FF"; // Bright Blue
       case BuggyStatus.Maintenance:
-        return "#E91E63"; // Pink
+        return "#C300FF"; // Bright Purple/Magenta
       default:
         return "#dfe6f2";
     }
@@ -989,7 +989,7 @@ export const Dashboard: React.FC = () => {
   ];
 
   return (
-    <div className="w-full pb-6 flex flex-col gap-6">
+    <div className="w-full px-6 py-6 flex flex-col gap-6">
       {/* Main Content Grid */}
       <div className="grid grid-cols-12 gap-6 items-start">
         {/* Left Column: Map & Tabs */}
@@ -1118,51 +1118,55 @@ export const Dashboard: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
 
-                {/* Live Buggy Markers */}
-                {BUGGIES.map((buggy) => {
-                  const statusColor = getBuggyStatusColor(buggy.status);
-                  const isActive = buggy.status === BuggyStatus.Active;
+              {/* Buggy Markers Overlay - Outside transform container to maintain fixed size */}
+              {BUGGIES.map((buggy) => {
+                const statusColor = getBuggyStatusColor(buggy.status);
+                const isActive = buggy.status === BuggyStatus.Active;
 
-                  return (
+                // Calculate screen position based on transform state
+                // This ensures markers stay in the correct position but don't scale
+                const screenX = buggy.x * transform.scale + transform.x;
+                const screenY = buggy.y * transform.scale + transform.y;
+
+                return (
+                  <div
+                    key={buggy.id}
+                    className="absolute z-30 cursor-pointer pointer-events-auto"
+                    style={{
+                      position: "absolute",
+                      left: `${screenX}px`,
+                      top: `${screenY}px`,
+                      transform: "translate(-50%, -50%)",
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleBuggyClick(buggy);
+                    }}
+                  >
                     <div
-                      key={buggy.id}
-                      className="absolute z-20 cursor-pointer"
-                      style={{
-                        position: "absolute",
-                        left: `${buggy.x}px`,
-                        top: `${buggy.y}px`,
-                        transform: "translate(-50%, -50%)",
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleBuggyClick(buggy);
-                      }}
+                      className={`relative ${
+                        isActive ? "animate-bounce duration-[3000ms]" : ""
+                      }`}
                     >
                       <div
-                        className={`relative ${
-                          isActive ? "animate-bounce duration-[3000ms]" : ""
-                        }`}
+                        className="w-12 h-12 rounded-full border-4 border-white flex items-center justify-center text-white text-base font-bold transition-transform hover:scale-[1.12]"
+                        style={{
+                          backgroundColor: statusColor,
+                          boxShadow: "0 0 8px 4px rgba(255, 255, 255, 0.9)",
+                        }}
                       >
-                        <div
-                          className="w-14 h-14 rounded-full border-4 border-white shadow-2xl flex items-center justify-center text-white text-xs font-bold transition-transform hover:scale-110"
-                          style={{
-                            backgroundColor: statusColor,
-                            boxShadow:
-                              "0 10px 25px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.1)",
-                          }}
-                        >
-                          {buggy.id}
-                        </div>
-                        {/* Pin Shadow for active buggies */}
-                        {isActive && (
-                          <div className="absolute top-7 left-1/2 -translate-x-1/2 w-5 h-2 bg-black/30 rounded-full blur-[2px]"></div>
-                        )}
+                        {buggy.id}
                       </div>
+                      {/* Pin Shadow for active buggies */}
+                      {isActive && (
+                        <div className="absolute top-6 left-1/2 -translate-x-1/2 w-4 h-1.5 bg-black/30 rounded-full blur-[2px]"></div>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
             </div>
 
             {/* Guide Text */}
