@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Zap,
   AlertTriangle,
@@ -237,6 +237,10 @@ const KPICard = ({
 export const Dashboard: React.FC = () => {
   const [selectedZone, setSelectedZone] = useState("Full Map");
 
+  // Map image dimensions - UPDATE THESE WITH ACTUAL IMAGE DIMENSIONS
+  const MAP_WIDTH = 3240; // Replace with actual image width in pixels
+  const MAP_HEIGHT = 2070; // Replace with actual image height in pixels
+
   // Interactive Map State
   const [transform, setTransform] = useState({ scale: 1, x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -285,25 +289,119 @@ export const Dashboard: React.FC = () => {
     setIsDragging(false);
   };
 
+  // Initialize Full Map view on mount (only once)
+  useEffect(() => {
+    const initializeFullMap = () => {
+      if (!mapRef.current) {
+        // Retry if ref not ready
+        setTimeout(initializeFullMap, 100);
+        return;
+      }
+
+      const containerWidth = mapRef.current.clientWidth;
+      const containerHeight = mapRef.current.clientHeight;
+
+      if (containerWidth > 0 && containerHeight > 0) {
+        // Calculate scale to fit entire map in container
+        const scaleX = containerWidth / MAP_WIDTH;
+        const scaleY = containerHeight / MAP_HEIGHT;
+        const scale = Math.min(scaleX, scaleY);
+
+        // Center the map
+        const mapScaledWidth = MAP_WIDTH * scale;
+        const mapScaledHeight = MAP_HEIGHT * scale;
+        const offsetX = (containerWidth - mapScaledWidth) / 2;
+        const offsetY = (containerHeight - mapScaledHeight) / 2;
+
+        setTransform({ scale, x: offsetX, y: offsetY });
+      }
+    };
+
+    // Initialize on mount only
+    initializeFullMap();
+  }, []);
+
   // Handle Zone Selection (Zoom to area)
   const handleZoneSelect = (zone: string) => {
-    setSelectedZone(zone);
-    if (zone === "Full Map") {
-      setTransform({ scale: 1, x: 0, y: 0 });
-    } else {
-      // Approximate zone locations for demo zoom
-      const zoneCoords: Record<string, { x: number; y: number }> = {
-        A: { x: -100, y: -200 },
-        B: { x: 150, y: 100 },
-        C: { x: 200, y: -100 },
-        D: { x: -50, y: -50 },
-        E: { x: -250, y: -50 },
-        F: { x: -150, y: 150 },
-      };
+    // Normalize the zone string
+    const normalizedZone = zone.trim();
+    setSelectedZone(normalizedZone);
 
-      const target = zoneCoords[zone] || { x: 0, y: 0 };
-      setTransform({ scale: 2.2, x: target.x, y: target.y });
-    }
+    // Use requestAnimationFrame to ensure DOM is ready
+    requestAnimationFrame(() => {
+      if (!mapRef.current) {
+        // Retry once if ref not ready
+        setTimeout(() => {
+          if (mapRef.current) {
+            handleZoneSelect(normalizedZone);
+          }
+        }, 100);
+        return;
+      }
+
+      const containerWidth = mapRef.current.clientWidth;
+      const containerHeight = mapRef.current.clientHeight;
+
+      if (containerWidth === 0 || containerHeight === 0) {
+        // Retry once if dimensions not ready
+        setTimeout(() => {
+          if (
+            mapRef.current &&
+            mapRef.current.clientWidth > 0 &&
+            mapRef.current.clientHeight > 0
+          ) {
+            handleZoneSelect(normalizedZone);
+          }
+        }, 100);
+        return;
+      }
+
+      // Explicit check for Full Map
+      if (normalizedZone === "Full Map" || normalizedZone === "FullMap") {
+        // Calculate scale to fit entire map in container
+        const scaleX = containerWidth / MAP_WIDTH;
+        const scaleY = containerHeight / MAP_HEIGHT;
+        const scale = Math.min(scaleX, scaleY);
+
+        // Center the map
+        const mapScaledWidth = MAP_WIDTH * scale;
+        const mapScaledHeight = MAP_HEIGHT * scale;
+        const offsetX = (containerWidth - mapScaledWidth) / 2;
+        const offsetY = (containerHeight - mapScaledHeight) / 2;
+
+        setTransform({ scale, x: offsetX, y: offsetY });
+      } else {
+        const zoneData = ZONES.find((z) => z.id === zone);
+        if (!zoneData) return;
+
+        // Convert percentage-based zone to pixel coordinates
+        const leftPercent = parseFloat(zoneData.left) / 100;
+        const topPercent = parseFloat(zoneData.top) / 100;
+        const widthPercent = parseFloat(zoneData.width) / 100;
+        const heightPercent = parseFloat(zoneData.height) / 100;
+
+        // Calculate bounding box in pixels
+        const x = leftPercent * MAP_WIDTH;
+        const y = topPercent * MAP_HEIGHT;
+        const width = widthPercent * MAP_WIDTH;
+        const height = heightPercent * MAP_HEIGHT;
+
+        // Calculate centroid
+        const cx = x + width / 2;
+        const cy = y + height / 2;
+
+        // Calculate scale to fit zone (with some padding)
+        const scaleX = containerWidth / width;
+        const scaleY = containerHeight / height;
+        const scale = Math.min(scaleX, scaleY) * 0.8; // 0.8 for padding
+
+        // Compute pan offset BEFORE zoom
+        const offsetX = -(cx * scale - containerWidth / 2);
+        const offsetY = -(cy * scale - containerHeight / 2);
+
+        setTransform({ scale, x: offsetX, y: offsetY });
+      }
+    });
   };
 
   // Zone Hotspots (Approximate % positioning based on map image)
@@ -359,7 +457,7 @@ export const Dashboard: React.FC = () => {
   ];
 
   return (
-    <div className="w-full px-6 pb-6 pt-14 flex flex-col gap-6">
+    <div className="w-full px-6 pb-6 flex flex-col gap-6">
       {/* Main Content Grid */}
       <div className="grid grid-cols-12 gap-6 items-start">
         {/* Left Column: Map & Tabs */}
@@ -414,9 +512,10 @@ export const Dashboard: React.FC = () => {
 
             {/* Interactive Map Area */}
             <div
-              className={`w-full h-full relative bg-[#fdfcf0] overflow-hidden select-none ${
+              className={`relative w-full overflow-hidden bg-[#F5F5F0] select-none ${
                 isDragging ? "cursor-grabbing" : "cursor-grab"
               }`}
+              style={{ height: "100%" }}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
@@ -425,61 +524,78 @@ export const Dashboard: React.FC = () => {
               ref={mapRef}
             >
               <div
-                className="w-[1200px] h-[800px] origin-top-left relative transition-transform duration-75 ease-out will-change-transform"
+                className="origin-top-left relative transition-transform duration-75 ease-out will-change-transform"
                 style={{
+                  width: `${MAP_WIDTH}px`,
+                  height: `${MAP_HEIGHT}px`,
                   transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
                   transformOrigin: "0 0",
                 }}
               >
                 {/* Base Map Layer */}
-                <div className="absolute inset-0 w-full h-full pointer-events-none z-0">
-                  <img
-                    src="/resort-map.png"
-                    alt="Resort Map"
-                    className="w-full h-full object-contain"
-                    draggable={false}
-                    onError={(e) => {
-                      // Fallback if image not found
-                      console.warn(
-                        "Resort map image not found. Please add resort-map.png to the public folder."
-                      );
-                    }}
-                  />
-                </div>
+                <img
+                  src="/resort-map.png"
+                  alt="Resort Map"
+                  className="absolute top-0 left-0"
+                  style={{
+                    width: `${MAP_WIDTH}px`,
+                    height: `${MAP_HEIGHT}px`,
+                  }}
+                  draggable={false}
+                  onError={(e) => {
+                    // Fallback if image not found
+                    console.warn(
+                      "Resort map image not found. Please add resort-map.png to the public folder."
+                    );
+                  }}
+                />
 
                 {/* Interactive Zones Overlay */}
-                {ZONES.map((zone) => (
-                  <div
-                    key={zone.id}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoneSelect(zone.id);
-                    }}
-                    className={`absolute z-10 transition-all duration-300 border-2 border-transparent hover:bg-[#efc07b]/20 hover:border-[#efc07b]/50 rounded-2xl cursor-pointer flex items-center justify-center group/zone
-                                ${
-                                  selectedZone === zone.id
-                                    ? "bg-[#efc07b]/10 border-[#efc07b]"
-                                    : ""
-                                }
-                            `}
-                    style={{
-                      top: zone.top,
-                      left: zone.left,
-                      width: zone.width,
-                      height: zone.height,
-                    }}
-                  >
-                    <span
-                      className={`px-2 py-1 bg-[#16213e]/90 text-white text-[10px] rounded-md opacity-0 group-hover/zone:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl font-bold tracking-wide transform scale-90 group-hover/zone:scale-100`}
+                {ZONES.map((zone) => {
+                  const leftPercent = parseFloat(zone.left) / 100;
+                  const topPercent = parseFloat(zone.top) / 100;
+                  const widthPercent = parseFloat(zone.width) / 100;
+                  const heightPercent = parseFloat(zone.height) / 100;
+
+                  return (
+                    <div
+                      key={zone.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleZoneSelect(zone.id);
+                      }}
+                      className={`absolute z-10 transition-all duration-300 border-2 border-transparent hover:bg-[#efc07b]/20 hover:border-[#efc07b]/50 rounded-2xl cursor-pointer flex items-center justify-center group/zone
+                                  ${
+                                    selectedZone === zone.id
+                                      ? "bg-[#efc07b]/10 border-[#efc07b]"
+                                      : ""
+                                  }
+                              `}
+                      style={{
+                        left: `${leftPercent * MAP_WIDTH}px`,
+                        top: `${topPercent * MAP_HEIGHT}px`,
+                        width: `${widthPercent * MAP_WIDTH}px`,
+                        height: `${heightPercent * MAP_HEIGHT}px`,
+                      }}
                     >
-                      {zone.label}
-                    </span>
-                  </div>
-                ))}
+                      <span
+                        className={`px-2 py-1 bg-[#16213e]/90 text-white text-[10px] rounded-md opacity-0 group-hover/zone:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl font-bold tracking-wide transform scale-90 group-hover/zone:scale-100`}
+                      >
+                        {zone.label}
+                      </span>
+                    </div>
+                  );
+                })}
 
                 {/* Live Buggy Markers - Pinned to map */}
                 {/* Marker 1: Zone A/B Border */}
-                <div className="absolute top-[35%] left-[28%] z-20 pointer-events-none">
+                <div
+                  className="absolute z-20 pointer-events-none"
+                  style={{
+                    top: `${0.35 * MAP_HEIGHT}px`,
+                    left: `${0.28 * MAP_WIDTH}px`,
+                  }}
+                >
                   <div className="relative animate-bounce duration-[3000ms]">
                     <div
                       className="w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-[10px] font-bold transform -translate-x-1/2 -translate-y-1/2"
@@ -493,7 +609,13 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Marker 2: Zone D/Pool */}
-                <div className="absolute top-[48%] right-[42%] z-20 pointer-events-none">
+                <div
+                  className="absolute z-20 pointer-events-none"
+                  style={{
+                    top: `${0.48 * MAP_HEIGHT}px`,
+                    left: `${(1 - 0.42) * MAP_WIDTH}px`,
+                  }}
+                >
                   <div className="relative group">
                     <div
                       className="w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-[10px] font-bold transition-transform group-hover:scale-110 transform -translate-x-1/2 -translate-y-1/2"
@@ -505,7 +627,13 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Marker 3: Idle near Zone C */}
-                <div className="absolute bottom-[28%] left-[35%] z-20 pointer-events-none">
+                <div
+                  className="absolute z-20 pointer-events-none"
+                  style={{
+                    top: `${(1 - 0.28) * MAP_HEIGHT}px`,
+                    left: `${0.35 * MAP_WIDTH}px`,
+                  }}
+                >
                   <div className="relative">
                     <div className="w-6 h-6 rounded-full border-2 border-white bg-slate-500 shadow-md flex items-center justify-center text-white text-[8px] font-bold transform -translate-x-1/2 -translate-y-1/2">
                       IDL
@@ -514,7 +642,13 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Alert Marker: Top Right */}
-                <div className="absolute top-[20%] right-[20%] z-20 pointer-events-none">
+                <div
+                  className="absolute z-20 pointer-events-none"
+                  style={{
+                    top: `${0.2 * MAP_HEIGHT}px`,
+                    left: `${(1 - 0.2) * MAP_WIDTH}px`,
+                  }}
+                >
                   <div className="relative flex items-center justify-center transform -translate-x-1/2 -translate-y-1/2">
                     <div
                       className="w-10 h-10 rounded-full animate-ping absolute opacity-50"
@@ -542,7 +676,7 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Right Column: Stats - Stack vertically */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 lg:mt-14">
+        <div className="col-span-12 lg:col-span-3 flex flex-col gap-6">
           {/* Fleet Status */}
           <GlassCard className="p-5">
             <div className="mb-6">

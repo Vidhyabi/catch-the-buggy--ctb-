@@ -12,7 +12,6 @@ export enum ZoneId {
   D = "D",
   E = "E",
   F = "F",
-  G = "G",
 }
 
 export interface ZoneData {

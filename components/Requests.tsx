@@ -584,7 +584,6 @@ const ZONES = [
   "Zone D",
   "Zone E",
   "Zone F",
-  "Zone G",
 ];
 
 // Urgency priority for sorting Pending requests

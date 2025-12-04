@@ -413,7 +413,7 @@ export const Staff: React.FC = () => {
 
     const groups: Record<string, StaffMember[]> = {};
     Object.values(ZoneId).forEach((z) => {
-      if (z !== ZoneId.G) groups[z] = [];
+      groups[z] = [];
     });
 
     filteredStaff.forEach((staff) => {
