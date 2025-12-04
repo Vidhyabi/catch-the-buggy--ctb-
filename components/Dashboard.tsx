@@ -390,10 +390,10 @@ export const Dashboard: React.FC = () => {
         const cx = x + width / 2;
         const cy = y + height / 2;
 
-        // Calculate scale to fit zone (with some padding)
+        // Calculate scale to fit zone (with some padding - reduced zoom)
         const scaleX = containerWidth / width;
         const scaleY = containerHeight / height;
-        const scale = Math.min(scaleX, scaleY) * 0.8; // 0.8 for padding
+        const scale = Math.min(scaleX, scaleY) * 0.5; // 0.5 for reduced zoom (shows more area)
 
         // Compute pan offset BEFORE zoom
         const offsetX = -(cx * scale - containerWidth / 2);
@@ -408,9 +408,9 @@ export const Dashboard: React.FC = () => {
   const ZONES = [
     {
       id: "A",
-      top: "55%",
-      left: "35%",
-      width: "15%",
+      top: "75%",
+      left: "40%",
+      width: "20%",
       height: "20%",
       label: "Zone A: Lobby",
     },
