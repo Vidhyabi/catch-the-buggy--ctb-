@@ -609,22 +609,63 @@ const getUrgencyPriority = (raisedBy: RequestRaisedBy): number => {
 
 // --- HELPER FUNCTIONS ---
 
-const getCardColor = (raisedBy: RequestRaisedBy): string => {
+// Get border color for cards
+const getBorderColor = (raisedBy: RequestRaisedBy): string => {
   switch (raisedBy) {
-    case RequestRaisedBy.Supervisor:
-      return "#0f3460"; // Navy Blue
-    case RequestRaisedBy.Maintenance:
-      return "#16213e"; // Dark Grey
-    case RequestRaisedBy.Driver:
-      return "#0B6B2E"; // Forest Green
-    case RequestRaisedBy.Guest:
-      return "#ffffff"; // White
-    case RequestRaisedBy.VIP:
-      return "#efc07b"; // Gold
     case RequestRaisedBy.Emergency:
       return "#AE2012"; // Red
+    case RequestRaisedBy.VIP:
+      return "#efc07b"; // Gold
+    case RequestRaisedBy.Guest:
+      return "#0f3460"; // Navy
+    case RequestRaisedBy.Supervisor:
+      return "#3b82f6"; // Blue
+    case RequestRaisedBy.Driver:
+      return "#0B6B2E"; // Green
+    case RequestRaisedBy.Maintenance:
+      return "#f97316"; // Orange
     default:
-      return "#ffffff";
+      return "#e2e8f0"; // Default slate
+  }
+};
+
+// Get glow shadow for cards
+const getGlowShadow = (raisedBy: RequestRaisedBy): string => {
+  switch (raisedBy) {
+    case RequestRaisedBy.Emergency:
+      return "0 0 0 1px #AE2012, 0 4px 12px rgba(174, 32, 18, 0.15)"; // Red glow
+    case RequestRaisedBy.VIP:
+      return "0 0 0 1px #efc07b, 0 4px 12px rgba(239, 192, 123, 0.15)"; // Gold glow
+    case RequestRaisedBy.Guest:
+      return "0 0 0 1px #0f3460, 0 4px 12px rgba(15, 52, 96, 0.15)"; // Navy glow
+    case RequestRaisedBy.Supervisor:
+      return "0 0 0 1px #3b82f6, 0 4px 12px rgba(59, 130, 246, 0.15)"; // Blue glow
+    case RequestRaisedBy.Driver:
+      return "0 0 0 1px #0B6B2E, 0 4px 12px rgba(11, 107, 46, 0.15)"; // Green glow
+    case RequestRaisedBy.Maintenance:
+      return "0 0 0 1px #f97316, 0 4px 12px rgba(249, 115, 22, 0.15)"; // Orange glow
+    default:
+      return "0 0 0 1px #e2e8f0, 0 4px 12px rgba(0, 0, 0, 0.05)"; // Default
+  }
+};
+
+// Get icon color for cards
+const getIconColor = (raisedBy: RequestRaisedBy): string => {
+  switch (raisedBy) {
+    case RequestRaisedBy.Emergency:
+      return "#AE2012"; // Red
+    case RequestRaisedBy.VIP:
+      return "#efc07b"; // Gold
+    case RequestRaisedBy.Guest:
+      return "#0f3460"; // Navy
+    case RequestRaisedBy.Supervisor:
+      return "#3b82f6"; // Blue
+    case RequestRaisedBy.Driver:
+      return "#0B6B2E"; // Green
+    case RequestRaisedBy.Maintenance:
+      return "#f97316"; // Orange
+    default:
+      return "#0f3460"; // Default navy
   }
 };
 
@@ -650,7 +691,7 @@ const getRequestIcon = (raisedBy: RequestRaisedBy) => {
 const getStatusColor = (status: RequestStatus): string => {
   switch (status) {
     case RequestStatus.Pending:
-      return "#ffdd63"; // Yellow
+      return "#4C6EF5"; // Steel Blue
     case RequestStatus.Assigned:
       return "#61b5ff"; // Blue
     case RequestStatus.EnRoute:
@@ -963,26 +1004,30 @@ export const Requests: React.FC = () => {
               {/* Cards Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {groupedRequests[RequestStatus.Pending].map((request) => {
-                  const cardColor = getCardColor(request.raisedBy);
+                  const borderColor = getBorderColor(request.raisedBy);
+                  const glowShadow = getGlowShadow(request.raisedBy);
+                  const iconColor = getIconColor(request.raisedBy);
                   const RequestIcon = getRequestIcon(request.raisedBy);
                   const statusColor = getStatusColor(request.status);
                   const StatusIcon = getStatusIcon(request.status);
-                  const isDarkCard = [
-                    RequestRaisedBy.Supervisor,
-                    RequestRaisedBy.Maintenance,
-                    RequestRaisedBy.Driver,
-                    RequestRaisedBy.Emergency,
-                  ].includes(request.raisedBy);
 
                   return (
                     <div
                       key={request.id}
                       onClick={() => handleRequestClick(request)}
-                      className="bg-white border-2 border-slate-200 rounded-2xl shadow-md hover:shadow-lg transition-all cursor-pointer overflow-hidden group"
+                      className="bg-white rounded-2xl transition-all cursor-pointer overflow-hidden group"
                       style={{
-                        backgroundColor: cardColor,
-                        borderColor:
-                          cardColor === "#ffffff" ? "#e2e8f0" : cardColor,
+                        border: `1px solid ${borderColor}`,
+                        boxShadow: glowShadow,
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.boxShadow = glowShadow.replace(
+                          "0.15",
+                          "0.25"
+                        );
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.boxShadow = glowShadow;
                       }}
                     >
                       <div className="p-5">
@@ -991,37 +1036,22 @@ export const Requests: React.FC = () => {
                           <div
                             className="p-2 rounded-2xl flex-shrink-0"
                             style={{
-                              backgroundColor: isDarkCard
-                                ? "rgba(255, 255, 255, 0.2)"
-                                : "rgba(15, 52, 96, 0.1)",
+                              backgroundColor: `${iconColor}15`,
                             }}
                           >
                             <RequestIcon
                               size={20}
                               style={{
-                                color: isDarkCard ? "#ffffff" : "#0f3460",
+                                color: iconColor,
                               }}
                             />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h3
-                              className="font-manrope font-bold text-sm mb-1 truncate"
-                              style={{
-                                color: isDarkCard ? "#ffffff" : "#0f3460",
-                              }}
-                            >
+                            <h3 className="font-manrope font-bold text-sm mb-1 truncate text-slate-900">
                               {request.pickupLocation} – {request.requestType}
                             </h3>
                             <div className="flex items-center gap-2">
-                              <span
-                                className="text-xs font-semibold px-2 py-0.5 rounded-xl font-inter"
-                                style={{
-                                  backgroundColor: isDarkCard
-                                    ? "rgba(255, 255, 255, 0.2)"
-                                    : "rgba(15, 52, 96, 0.1)",
-                                  color: isDarkCard ? "#ffffff" : "#0f3460",
-                                }}
-                              >
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded-xl font-inter bg-slate-100 text-slate-700">
                                 Zone {request.pickupZone}
                               </span>
                             </div>
@@ -1030,22 +1060,8 @@ export const Requests: React.FC = () => {
 
                         {/* Meta Row */}
                         <div className="flex items-center gap-2 mb-3">
-                          <Clock
-                            size={12}
-                            style={{
-                              color: isDarkCard
-                                ? "rgba(255, 255, 255, 0.7)"
-                                : "#64748b",
-                            }}
-                          />
-                          <span
-                            className="text-xs font-inter"
-                            style={{
-                              color: isDarkCard
-                                ? "rgba(255, 255, 255, 0.7)"
-                                : "#64748b",
-                            }}
-                          >
+                          <Clock size={12} className="text-slate-400" />
+                          <span className="text-xs font-inter text-slate-500">
                             {request.requestedAt}
                           </span>
                         </div>
@@ -1059,9 +1075,15 @@ export const Requests: React.FC = () => {
                           <span
                             className="text-xs font-semibold px-2 py-1 rounded-full border font-inter"
                             style={{
-                              color: statusColor,
+                              color:
+                                request.status === RequestStatus.Pending
+                                  ? "#ffffff"
+                                  : statusColor,
                               borderColor: statusColor,
-                              backgroundColor: `${statusColor}15`,
+                              backgroundColor:
+                                request.status === RequestStatus.Pending
+                                  ? statusColor
+                                  : `${statusColor}15`,
                             }}
                           >
                             {request.status}
@@ -1070,22 +1092,8 @@ export const Requests: React.FC = () => {
 
                         {/* Assigned Buggy */}
                         <div className="flex items-center gap-2 mb-4">
-                          <Car
-                            size={14}
-                            style={{
-                              color: isDarkCard
-                                ? "rgba(255, 255, 255, 0.7)"
-                                : "#64748b",
-                            }}
-                          />
-                          <span
-                            className="text-xs font-medium font-inter"
-                            style={{
-                              color: isDarkCard
-                                ? "rgba(255, 255, 255, 0.9)"
-                                : "#1e293b",
-                            }}
-                          >
+                          <Car size={14} className="text-slate-400" />
+                          <span className="text-xs font-medium font-inter text-slate-700">
                             {request.assignedBuggy || "Not Assigned"}
                           </span>
                         </div>
@@ -1099,25 +1107,7 @@ export const Requests: React.FC = () => {
                                   e.stopPropagation();
                                   // Handle assign buggy
                                 }}
-                                className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all"
-                                style={{
-                                  backgroundColor: isDarkCard
-                                    ? "rgba(255, 255, 255, 0.2)"
-                                    : "rgba(15, 52, 96, 0.1)",
-                                  color: isDarkCard ? "#ffffff" : "#0f3460",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.3)"
-                                      : "rgba(15, 52, 96, 0.2)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.2)"
-                                      : "rgba(15, 52, 96, 0.1)";
-                                }}
+                                className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all bg-slate-100 text-slate-700 hover:bg-slate-200"
                               >
                                 Assign Buggy
                               </button>
@@ -1126,25 +1116,7 @@ export const Requests: React.FC = () => {
                                   e.stopPropagation();
                                   // Handle cancel
                                 }}
-                                className="px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all"
-                                style={{
-                                  backgroundColor: isDarkCard
-                                    ? "rgba(255, 255, 255, 0.2)"
-                                    : "rgba(15, 52, 96, 0.1)",
-                                  color: isDarkCard ? "#ffffff" : "#0f3460",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.3)"
-                                      : "rgba(15, 52, 96, 0.2)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.2)"
-                                      : "rgba(15, 52, 96, 0.1)";
-                                }}
+                                className="px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all bg-slate-100 text-slate-700 hover:bg-slate-200"
                               >
                                 Cancel
                               </button>
@@ -1157,25 +1129,7 @@ export const Requests: React.FC = () => {
                                   e.stopPropagation();
                                   // Handle reassign
                                 }}
-                                className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all"
-                                style={{
-                                  backgroundColor: isDarkCard
-                                    ? "rgba(255, 255, 255, 0.2)"
-                                    : "rgba(15, 52, 96, 0.1)",
-                                  color: isDarkCard ? "#ffffff" : "#0f3460",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.3)"
-                                      : "rgba(15, 52, 96, 0.2)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.2)"
-                                      : "rgba(15, 52, 96, 0.1)";
-                                }}
+                                className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all bg-slate-100 text-slate-700 hover:bg-slate-200"
                               >
                                 Reassign
                               </button>
@@ -1184,25 +1138,7 @@ export const Requests: React.FC = () => {
                                   e.stopPropagation();
                                   // Handle mark complete
                                 }}
-                                className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all"
-                                style={{
-                                  backgroundColor: isDarkCard
-                                    ? "rgba(255, 255, 255, 0.2)"
-                                    : "rgba(15, 52, 96, 0.1)",
-                                  color: isDarkCard ? "#ffffff" : "#0f3460",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.3)"
-                                      : "rgba(15, 52, 96, 0.2)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor =
-                                    isDarkCard
-                                      ? "rgba(255, 255, 255, 0.2)"
-                                      : "rgba(15, 52, 96, 0.1)";
-                                }}
+                                className="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all bg-slate-100 text-slate-700 hover:bg-slate-200"
                               >
                                 Mark Complete
                               </button>
@@ -1214,25 +1150,7 @@ export const Requests: React.FC = () => {
                                 e.stopPropagation();
                                 // Handle mark complete
                               }}
-                              className="w-full px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all"
-                              style={{
-                                backgroundColor: isDarkCard
-                                  ? "rgba(255, 255, 255, 0.2)"
-                                  : "rgba(15, 52, 96, 0.1)",
-                                color: isDarkCard ? "#ffffff" : "#0f3460",
-                              }}
-                              onMouseEnter={(e) => {
-                                e.currentTarget.style.backgroundColor =
-                                  isDarkCard
-                                    ? "rgba(255, 255, 255, 0.3)"
-                                    : "rgba(15, 52, 96, 0.2)";
-                              }}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.style.backgroundColor =
-                                  isDarkCard
-                                    ? "rgba(255, 255, 255, 0.2)"
-                                    : "rgba(15, 52, 96, 0.1)";
-                              }}
+                              className="w-full px-3 py-1.5 rounded-full text-xs font-semibold font-inter transition-all bg-slate-100 text-slate-700 hover:bg-slate-200"
                             >
                               Mark Complete
                             </button>
@@ -1285,6 +1203,7 @@ export const Requests: React.FC = () => {
                   {/* Table Rows */}
                   {requests.map((request) => {
                     const RequestIcon = getRequestIcon(request.raisedBy);
+                    const iconColor = getIconColor(request.raisedBy);
                     const statusColor = getStatusColor(request.status);
                     const StatusIcon = getStatusIcon(request.status);
 
@@ -1296,7 +1215,7 @@ export const Requests: React.FC = () => {
                       >
                         {/* Request Number */}
                         <div className="col-span-2 flex items-center gap-2">
-                          <RequestIcon size={16} className="text-slate-400" />
+                          <RequestIcon size={16} style={{ color: iconColor }} />
                           <span className="text-sm font-semibold text-slate-800 font-inter">
                             {request.requestNumber}
                           </span>
@@ -1435,11 +1354,15 @@ export const Requests: React.FC = () => {
                     <span
                       className="px-3 py-1 rounded-full text-xs font-bold border font-inter"
                       style={{
-                        color: getStatusColor(selectedRequest.status),
+                        color:
+                          selectedRequest.status === RequestStatus.Pending
+                            ? "#ffffff"
+                            : getStatusColor(selectedRequest.status),
                         borderColor: getStatusColor(selectedRequest.status),
-                        backgroundColor: `${getStatusColor(
-                          selectedRequest.status
-                        )}15`,
+                        backgroundColor:
+                          selectedRequest.status === RequestStatus.Pending
+                            ? getStatusColor(selectedRequest.status)
+                            : `${getStatusColor(selectedRequest.status)}15`,
                       }}
                     >
                       {selectedRequest.status}

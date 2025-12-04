@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import {
   Zap,
   AlertTriangle,
@@ -414,7 +414,7 @@ export const Dashboard: React.FC = () => {
 
             {/* Interactive Map Area */}
             <div
-              className={`w-full h-full relative bg-[#e8e4d9] overflow-hidden select-none ${
+              className={`w-full h-full relative bg-[#fdfcf0] overflow-hidden select-none ${
                 isDragging ? "cursor-grabbing" : "cursor-grab"
               }`}
               onMouseDown={handleMouseDown}
@@ -425,18 +425,27 @@ export const Dashboard: React.FC = () => {
               ref={mapRef}
             >
               <div
-                className="w-full h-full origin-top-left transition-transform duration-75 ease-out will-change-transform"
+                className="w-[1200px] h-[800px] origin-top-left relative transition-transform duration-75 ease-out will-change-transform"
                 style={{
                   transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+                  transformOrigin: "0 0",
                 }}
               >
-                {/* The Map Image */}
-                <img
-                  src="https://images.squarespace-cdn.com/content/v1/5c4b8b64f407b494668b555e/1557855013063-N5U63C815Q4729I3Q6R4/resort+map.jpg"
-                  alt="Illustrated t Map"
-                  className="w-full h-full object-cover pointer-events-none"
-                  draggable={false}
-                />
+                {/* Base Map Layer */}
+                <div className="absolute inset-0 w-full h-full pointer-events-none z-0">
+                  <img
+                    src="/resort-map.png"
+                    alt="Resort Map"
+                    className="w-full h-full object-contain"
+                    draggable={false}
+                    onError={(e) => {
+                      // Fallback if image not found
+                      console.warn(
+                        "Resort map image not found. Please add resort-map.png to the public folder."
+                      );
+                    }}
+                  />
+                </div>
 
                 {/* Interactive Zones Overlay */}
                 {ZONES.map((zone) => (
