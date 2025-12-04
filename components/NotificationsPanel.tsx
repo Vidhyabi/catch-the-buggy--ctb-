@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
   X,
   Car,
@@ -11,6 +11,9 @@ import {
   CheckCircle2,
   Eye,
   Map,
+  ChevronDown,
+  ChevronUp,
+  Filter,
 } from "lucide-react";
 import {
   Notification,
@@ -104,6 +107,36 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
   onAssignBuggy,
   onViewOnMap,
 }) => {
+  const [selectedZone, setSelectedZone] = useState<ZoneId | null>(null);
+  const [isZoneDropdownOpen, setIsZoneDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsZoneDropdownOpen(false);
+      }
+    };
+
+    if (isZoneDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isZoneDropdownOpen]);
+
+  // Filter notifications by selected zone
+  const filteredNotifications = useMemo(() => {
+    if (!selectedZone) return notifications;
+    return notifications.filter((n) => n.zone === selectedZone);
+  }, [notifications, selectedZone]);
+
   // Group notifications by type
   const groupedNotifications = useMemo(() => {
     const groups: Record<NotificationType, Notification[]> = {
@@ -114,7 +147,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
       [NotificationType.Maintenance]: [],
     };
 
-    notifications.forEach((notification) => {
+    filteredNotifications.forEach((notification) => {
       groups[notification.type].push(notification);
     });
 
@@ -133,7 +166,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
     });
 
     return groups;
-  }, [notifications]);
+  }, [filteredNotifications]);
 
   const handleMarkAsSeen = (id: string) => {
     onMarkAsRead(id);
@@ -163,16 +196,86 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
       <div className="fixed top-0 right-0 h-full w-[420px] bg-white shadow-2xl border-l border-slate-200 z-50 transform transition-transform duration-300 ease-in-out">
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-white">
-            <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
-              Notifications
-            </h2>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700 transition-colors"
-            >
-              <X size={20} />
-            </button>
+          <div className="flex flex-col border-b border-slate-200 bg-white">
+            <div className="flex items-center justify-between p-6">
+              <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+                Notifications
+              </h2>
+              <button
+                onClick={onClose}
+                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Filter Section */}
+            <div className="px-6 pb-4 flex items-center justify-end">
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  onClick={() => setIsZoneDropdownOpen(!isZoneDropdownOpen)}
+                  className={`
+                    flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold font-inter transition-all border
+                    ${
+                      selectedZone
+                        ? "bg-[#efc07b] text-[#0f3460] border-[#efc07b]"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-[#efc07b]/50 hover:text-[#0f3460]"
+                    }
+                  `}
+                >
+                  <Filter size={14} />
+                  <span>
+                    {selectedZone ? `Zone ${selectedZone}` : "All Zones"}
+                  </span>
+                  {isZoneDropdownOpen ? (
+                    <ChevronUp size={14} />
+                  ) : (
+                    <ChevronDown size={14} />
+                  )}
+                </button>
+
+                {/* Zone Dropdown */}
+                {isZoneDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
+                    <button
+                      onClick={() => {
+                        setSelectedZone(null);
+                        setIsZoneDropdownOpen(false);
+                      }}
+                      className={`
+                        w-full text-left px-4 py-2 text-xs font-semibold font-inter transition-colors
+                        ${
+                          !selectedZone
+                            ? "bg-[#efc07b]/20 text-[#0f3460]"
+                            : "text-slate-600 hover:bg-slate-50"
+                        }
+                      `}
+                    >
+                      All Zones
+                    </button>
+                    {Object.values(ZoneId).map((zone) => (
+                      <button
+                        key={zone}
+                        onClick={() => {
+                          setSelectedZone(zone);
+                          setIsZoneDropdownOpen(false);
+                        }}
+                        className={`
+                          w-full text-left px-4 py-2 text-xs font-semibold font-inter transition-colors border-t border-slate-100
+                          ${
+                            selectedZone === zone
+                              ? "bg-[#efc07b]/20 text-[#0f3460]"
+                              : "text-slate-600 hover:bg-slate-50"
+                          }
+                        `}
+                      >
+                        Zone {zone}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Content */}
@@ -328,7 +431,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
               );
             })}
 
-            {notifications.length === 0 && (
+            {filteredNotifications.length === 0 && (
               <div className="flex flex-col items-center justify-center h-64 text-slate-400">
                 <CheckCircle2 size={48} className="mb-4 opacity-50" />
                 <p className="text-lg font-semibold font-manrope">

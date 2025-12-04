@@ -85,9 +85,7 @@ export interface Driver {
 
 export enum StaffStatus {
   Active = "Active",
-  OnTask = "On Task",
-  Standby = "Standby",
-  Unassigned = "Unassigned",
+  Break = "Break",
   OffDuty = "Off Duty",
 }
 

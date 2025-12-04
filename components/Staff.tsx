@@ -13,6 +13,7 @@ import {
   History,
   Briefcase,
   CheckCircle2,
+  Wrench,
 } from "lucide-react";
 import { StaffStatus, StaffRole, StaffMember, ZoneId } from "../types";
 
@@ -42,7 +43,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-102",
     avatar: "https://i.pravatar.cc/150?img=20",
     role: StaffRole.Supervisor,
-    status: StaffStatus.OnTask,
+    status: StaffStatus.Break,
     assignedBuggy: null,
     currentTask: "Resolve routing issue Zone A",
     lastUpdated: "2 mins ago",
@@ -73,7 +74,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-104",
     avatar: "https://i.pravatar.cc/150?img=22",
     role: StaffRole.Supervisor,
-    status: StaffStatus.Standby,
+    status: StaffStatus.Active,
     assignedBuggy: null,
     currentTask: null,
     lastUpdated: "5 mins ago",
@@ -89,7 +90,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-105",
     avatar: "https://i.pravatar.cc/150?img=23",
     role: StaffRole.Supervisor,
-    status: StaffStatus.OnTask,
+    status: StaffStatus.Break,
     assignedBuggy: null,
     currentTask: "Coordinate Zone C operations",
     lastUpdated: "Just now",
@@ -135,7 +136,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-108",
     avatar: "https://i.pravatar.cc/150?img=26",
     role: StaffRole.Supervisor,
-    status: StaffStatus.Standby,
+    status: StaffStatus.Active,
     assignedBuggy: null,
     currentTask: null,
     lastUpdated: "8 mins ago",
@@ -151,7 +152,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-109",
     avatar: "https://i.pravatar.cc/150?img=27",
     role: StaffRole.Supervisor,
-    status: StaffStatus.OnTask,
+    status: StaffStatus.Break,
     assignedBuggy: null,
     currentTask: "Handle guest request Zone E",
     lastUpdated: "Just now",
@@ -215,8 +216,8 @@ const MOCK_STAFF: StaffMember[] = [
     avatar: "https://i.pravatar.cc/150?img=27",
     role: StaffRole.Maintenance,
     status: StaffStatus.Active,
-    assignedBuggy: null,
-    currentTask: "Buggy A3 maintenance",
+    assignedBuggy: "A3",
+    currentTask: "Battery diagnostics",
     lastUpdated: "1 min ago",
     contactNumber: "+1-555-0301",
     assignedZone: null,
@@ -228,9 +229,9 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-202",
     avatar: "https://i.pravatar.cc/150?img=28",
     role: StaffRole.Maintenance,
-    status: StaffStatus.OnTask,
-    assignedBuggy: null,
-    currentTask: "Charging station repair Zone D",
+    status: StaffStatus.Break,
+    assignedBuggy: "B2",
+    currentTask: "Brake fix",
     lastUpdated: "Just now",
     contactNumber: "+1-555-0302",
     assignedZone: null,
@@ -243,8 +244,8 @@ const MOCK_STAFF: StaffMember[] = [
     avatar: "https://i.pravatar.cc/150?img=29",
     role: StaffRole.Maintenance,
     status: StaffStatus.Active,
-    assignedBuggy: null,
-    currentTask: null,
+    assignedBuggy: "C5",
+    currentTask: "Charging port issue",
     lastUpdated: "2 mins ago",
     contactNumber: "+1-555-0303",
     assignedZone: null,
@@ -256,7 +257,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-204",
     avatar: "https://i.pravatar.cc/150?img=30",
     role: StaffRole.Maintenance,
-    status: StaffStatus.Standby,
+    status: StaffStatus.Active,
     assignedBuggy: null,
     currentTask: null,
     lastUpdated: "22 mins ago",
@@ -270,9 +271,9 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-205",
     avatar: "https://i.pravatar.cc/150?img=31",
     role: StaffRole.Maintenance,
-    status: StaffStatus.OnTask,
-    assignedBuggy: null,
-    currentTask: "Battery replacement Buggy B2",
+    status: StaffStatus.Break,
+    assignedBuggy: "D1",
+    currentTask: "Tyre replacement",
     lastUpdated: "Just now",
     contactNumber: "+1-555-0305",
     assignedZone: null,
@@ -285,8 +286,8 @@ const MOCK_STAFF: StaffMember[] = [
     avatar: "https://i.pravatar.cc/150?img=32",
     role: StaffRole.Maintenance,
     status: StaffStatus.Active,
-    assignedBuggy: null,
-    currentTask: null,
+    assignedBuggy: "E4",
+    currentTask: "Software reset",
     lastUpdated: "3 mins ago",
     contactNumber: "+1-555-0306",
     assignedZone: null,
@@ -298,7 +299,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-207",
     avatar: "https://i.pravatar.cc/150?img=33",
     role: StaffRole.Maintenance,
-    status: StaffStatus.Unassigned,
+    status: StaffStatus.Active,
     assignedBuggy: null,
     currentTask: null,
     lastUpdated: "15 mins ago",
@@ -313,8 +314,8 @@ const MOCK_STAFF: StaffMember[] = [
     avatar: "https://i.pravatar.cc/150?img=34",
     role: StaffRole.Maintenance,
     status: StaffStatus.Active,
-    assignedBuggy: null,
-    currentTask: "Routine inspection Zone E",
+    assignedBuggy: "F2",
+    currentTask: "Battery diagnostics",
     lastUpdated: "1 min ago",
     contactNumber: "+1-555-0308",
     assignedZone: null,
@@ -326,7 +327,7 @@ const MOCK_STAFF: StaffMember[] = [
     employeeId: "EMP-209",
     avatar: "https://i.pravatar.cc/150?img=35",
     role: StaffRole.Maintenance,
-    status: StaffStatus.Standby,
+    status: StaffStatus.Active,
     assignedBuggy: null,
     currentTask: null,
     lastUpdated: "8 mins ago",
@@ -350,15 +351,13 @@ const MOCK_STAFF: StaffMember[] = [
   },
 ];
 
-const FILTERS = ["Active", "On Task", "Standby", "Unassigned", "Off Duty"];
+const FILTERS = ["Active", "Break", "Off Duty"];
 
 // Status priority for sorting
 const STATUS_PRIORITY: Record<StaffStatus, number> = {
   [StaffStatus.Active]: 1,
-  [StaffStatus.OnTask]: 2,
-  [StaffStatus.Standby]: 3,
-  [StaffStatus.Unassigned]: 4,
-  [StaffStatus.OffDuty]: 5,
+  [StaffStatus.Break]: 2,
+  [StaffStatus.OffDuty]: 3,
 };
 
 // --- COMPONENTS ---
@@ -399,9 +398,7 @@ export const Staff: React.FC = () => {
 
       const statusMatch = activeFilters.some((f) => {
         if (f === "Active") return staff.status === StaffStatus.Active;
-        if (f === "On Task") return staff.status === StaffStatus.OnTask;
-        if (f === "Standby") return staff.status === StaffStatus.Standby;
-        if (f === "Unassigned") return staff.status === StaffStatus.Unassigned;
+        if (f === "Break") return staff.status === StaffStatus.Break;
         if (f === "Off Duty") return staff.status === StaffStatus.OffDuty;
         return false;
       });
@@ -481,12 +478,8 @@ export const Staff: React.FC = () => {
     switch (status) {
       case StaffStatus.Active:
         return "#65d686"; // Green
-      case StaffStatus.OnTask:
-        return "#61b5ff"; // Blue
-      case StaffStatus.Standby:
+      case StaffStatus.Break:
         return "#ffdd63"; // Yellow
-      case StaffStatus.Unassigned:
-        return "#94a3b8"; // Grey
       case StaffStatus.OffDuty:
         return "#94a3b8"; // Grey
       default:
@@ -521,27 +514,7 @@ export const Staff: React.FC = () => {
           isPanelOpen ? "mr-[400px]" : ""
         }`}
       >
-        {/* 1. TOP SECTION: Title and Search */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-manrope font-bold text-[#0f3460]">
-            Staff
-          </h1>
-          <div className="relative w-96">
-            <Search
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-              size={20}
-            />
-            <input
-              type="text"
-              placeholder="Search staff by name or ID..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#efc07b] shadow-sm transition-all"
-            />
-          </div>
-        </div>
-
-        {/* 2. TABS */}
+        {/* 1. TABS */}
         <div className="flex justify-center">
           <div className="flex items-center gap-1 bg-[#16213e] p-1 rounded-full border border-white/10 shadow-sm">
             {[StaffRole.Supervisor, StaffRole.Maintenance].map((role) => {
@@ -566,7 +539,22 @@ export const Staff: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. FILTER CHIPS */}
+        {/* 2. SEARCH BAR */}
+        <div className="relative w-full">
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            size={20}
+          />
+          <input
+            type="text"
+            placeholder="Search staff by name or ID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-12 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#efc07b] shadow-sm transition-all"
+          />
+        </div>
+
+        {/* 3. FILTERS */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide no-scrollbar">
           <Filter size={16} className="text-[#efc07b] min-w-[16px]" />
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-2">
@@ -619,13 +607,20 @@ export const Staff: React.FC = () => {
                       </h3>
                       <div className="h-px flex-1 bg-slate-200 w-32"></div>
                       <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                        {supervisors.length} Supervisors
+                        2 Supervisors
                       </span>
                     </div>
                   </div>
 
                   {/* Supervisor Rows */}
                   <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    {/* Table Header */}
+                    <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                      <div className="col-span-1"></div>
+                      <div className="col-span-5">Staff</div>
+                      <div className="col-span-3">Role</div>
+                      <div className="col-span-3">Status</div>
+                    </div>
                     {supervisors.map((staff) => {
                       const isSelected = selectedIds.includes(staff.id);
                       const statusColor = getStatusColor(staff.status);
@@ -635,12 +630,12 @@ export const Staff: React.FC = () => {
                           key={staff.id}
                           onClick={() => toggleSelection(staff.id)}
                           className={`
-                            flex items-center p-4 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
+                            grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
                             ${isSelected ? "bg-slate-50" : "hover:bg-slate-50"}
                           `}
                         >
                           {/* Checkbox */}
-                          <div className="w-10 flex-none">
+                          <div className="col-span-1 flex items-center">
                             {isSelected ? (
                               <CheckSquare
                                 className="text-[#efc07b]"
@@ -654,31 +649,27 @@ export const Staff: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Avatar */}
-                          <div className="w-10 h-10 flex-none mr-3">
+                          {/* Staff (Avatar + Name) */}
+                          <div className="col-span-5 flex items-center gap-3">
                             <img
                               src={staff.avatar}
                               alt={staff.name}
                               className="w-10 h-10 rounded-full object-cover border-2 border-slate-200"
                             />
-                          </div>
-
-                          {/* Name */}
-                          <div className="w-48 flex-none">
                             <div className="font-manrope font-bold text-slate-900">
                               {staff.name}
                             </div>
                           </div>
 
-                          {/* Role Badge */}
-                          <div className="w-40 flex-none">
+                          {/* Role */}
+                          <div className="col-span-3 flex items-center">
                             <span className="text-xs font-semibold px-2 py-1 rounded-md bg-slate-100 text-slate-700">
                               {getRoleLabel(staff)}
                             </span>
                           </div>
 
-                          {/* Status Badge */}
-                          <div className="w-32 flex-none">
+                          {/* Status */}
+                          <div className="col-span-3 flex items-center">
                             <div className="flex items-center gap-1.5">
                               <div
                                 className="w-2 h-2 rounded-full"
@@ -688,42 +679,6 @@ export const Staff: React.FC = () => {
                                 {staff.status}
                               </span>
                             </div>
-                          </div>
-
-                          {/* Current Task */}
-                          <div className="flex-1 min-w-[200px]">
-                            {staff.currentTask ? (
-                              <div className="flex items-center gap-1 text-slate-600">
-                                <Briefcase size={14} />
-                                <span className="text-sm font-medium truncate">
-                                  {staff.currentTask}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-sm text-slate-400 italic">
-                                None
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Last Updated */}
-                          <div className="w-32 flex-none text-right">
-                            <span className="text-xs text-slate-400">
-                              {staff.lastUpdated}
-                            </span>
-                          </div>
-
-                          {/* More Icon */}
-                          <div className="w-10 flex-none flex justify-end">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSelection(staff.id);
-                              }}
-                              className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-700"
-                            >
-                              <MoreVertical size={16} />
-                            </button>
                           </div>
                         </div>
                       );
@@ -735,6 +690,15 @@ export const Staff: React.FC = () => {
           ) : (
             // Maintenance flat list
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              {/* Table Header */}
+              <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                <div className="col-span-1"></div>
+                <div className="col-span-3">Staff</div>
+                <div className="col-span-2">Status</div>
+                <div className="col-span-2">Assigned Buggy</div>
+                <div className="col-span-2">Work Task</div>
+                <div className="col-span-2">Last Active</div>
+              </div>
               {sortedStaff.map((staff) => {
                 const isSelected = selectedIds.includes(staff.id);
                 const statusColor = getStatusColor(staff.status);
@@ -744,12 +708,12 @@ export const Staff: React.FC = () => {
                     key={staff.id}
                     onClick={() => toggleSelection(staff.id)}
                     className={`
-                      flex items-center p-4 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
+                      grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
                       ${isSelected ? "bg-slate-50" : "hover:bg-slate-50"}
                     `}
                   >
                     {/* Checkbox */}
-                    <div className="w-10 flex-none">
+                    <div className="col-span-1 flex items-center">
                       {isSelected ? (
                         <CheckSquare className="text-[#efc07b]" size={20} />
                       ) : (
@@ -760,31 +724,20 @@ export const Staff: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Avatar */}
-                    <div className="w-10 h-10 flex-none mr-3">
+                    {/* Staff (Avatar + Name) */}
+                    <div className="col-span-3 flex items-center gap-3">
                       <img
                         src={staff.avatar}
                         alt={staff.name}
                         className="w-10 h-10 rounded-full object-cover border-2 border-slate-200"
                       />
-                    </div>
-
-                    {/* Name */}
-                    <div className="w-48 flex-none">
                       <div className="font-manrope font-bold text-slate-900">
                         {staff.name}
                       </div>
                     </div>
 
-                    {/* Role Badge */}
-                    <div className="w-40 flex-none">
-                      <span className="text-xs font-semibold px-2 py-1 rounded-md bg-slate-100 text-slate-700">
-                        {getRoleLabel(staff)}
-                      </span>
-                    </div>
-
-                    {/* Status Badge */}
-                    <div className="w-32 flex-none">
+                    {/* Status */}
+                    <div className="col-span-2 flex items-center">
                       <div className="flex items-center gap-1.5">
                         <div
                           className="w-2 h-2 rounded-full"
@@ -796,40 +749,36 @@ export const Staff: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Current Task */}
-                    <div className="flex-1 min-w-[200px]">
-                      {staff.currentTask ? (
-                        <div className="flex items-center gap-1 text-slate-600">
-                          <Briefcase size={14} />
-                          <span className="text-sm font-medium truncate">
-                            {staff.currentTask}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-sm text-slate-400 italic">
-                          None
+                    {/* Assigned Buggy */}
+                    <div className="col-span-2 flex items-center">
+                      <div className="flex items-center gap-1.5">
+                        <Wrench size={14} className="text-slate-400" />
+                        <span className="text-xs font-medium text-slate-700">
+                          {staff.assignedBuggy
+                            ? `Buggy ${staff.assignedBuggy}`
+                            : "—"}
                         </span>
-                      )}
+                      </div>
                     </div>
 
-                    {/* Last Updated */}
-                    <div className="w-32 flex-none text-right">
-                      <span className="text-xs text-slate-400">
-                        {staff.lastUpdated}
+                    {/* Work Task */}
+                    <div className="col-span-2 flex items-center">
+                      <span
+                        className={`text-xs font-medium ${
+                          staff.currentTask
+                            ? "text-slate-700"
+                            : "text-slate-400 italic"
+                        }`}
+                      >
+                        {staff.currentTask || "Idle"}
                       </span>
                     </div>
 
-                    {/* More Icon */}
-                    <div className="w-10 flex-none flex justify-end">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleSelection(staff.id);
-                        }}
-                        className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-700"
-                      >
-                        <MoreVertical size={16} />
-                      </button>
+                    {/* Last Active */}
+                    <div className="col-span-2 flex items-center">
+                      <span className="text-xs text-slate-400">
+                        {staff.lastUpdated}
+                      </span>
                     </div>
                   </div>
                 );
@@ -1022,7 +971,7 @@ export const Staff: React.FC = () => {
                         className="text-white/70 group-hover:text-[#efc07b]"
                       />
                       <span className="text-xs font-bold text-white/70 group-hover:text-white">
-                        Mark Standby
+                        Mark Break
                       </span>
                     </button>
                     <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-white/20 hover:border-[#efc07b] hover:bg-[#efc07b]/10 transition-all group gap-2">

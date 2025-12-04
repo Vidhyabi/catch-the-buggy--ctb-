@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   Search,
   Filter,
@@ -878,23 +878,50 @@ const FILTERS = [
   "Off Shift",
   "Buggy Assigned",
   "No Buggy",
+  "Alerts Only",
+];
+
+const ZONES = [
+  "All Zones",
   "Zone A",
   "Zone B",
   "Zone C",
   "Zone D",
   "Zone E",
   "Zone F",
-  "Alerts Only",
 ];
 
 // --- COMPONENTS ---
 
 export const Drivers: React.FC = () => {
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  const [selectedZone, setSelectedZone] = useState<string>("All Zones");
+  const [isZoneDropdownOpen, setIsZoneDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [collapsedZones, setCollapsedZones] = useState<Set<string>>(new Set());
+  const zoneDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close zone dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        zoneDropdownRef.current &&
+        !zoneDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsZoneDropdownOpen(false);
+      }
+    };
+
+    if (isZoneDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isZoneDropdownOpen]);
 
   // --- FILTERS LOGIC ---
   const toggleFilter = (filter: string) => {
@@ -940,13 +967,11 @@ export const Drivers: React.FC = () => {
         return false;
       });
 
-      const zoneMatch = activeFilters.some((f) => {
-        if (f.startsWith("Zone ")) {
-          const zoneLetter = f.split(" ")[1];
-          return driver.assignedZone === zoneLetter;
-        }
-        return false;
-      });
+      // Zone filter from dropdown
+      const zoneMatch =
+        selectedZone === "All Zones"
+          ? true
+          : driver.assignedZone === selectedZone.split(" ")[1];
 
       const alertsMatch = activeFilters.includes("Alerts Only")
         ? driver.hasAlerts
@@ -958,18 +983,17 @@ export const Drivers: React.FC = () => {
       const hasAssignmentFilters = activeFilters.some((f) =>
         ["Buggy Assigned", "No Buggy"].includes(f)
       );
-      const hasZoneFilters = activeFilters.some((f) => f.startsWith("Zone "));
       const hasAlertsFilter = activeFilters.includes("Alerts Only");
 
       let matches = true;
       if (hasStatusFilters) matches = matches && statusMatch;
       if (hasAssignmentFilters) matches = matches && assignmentMatch;
-      if (hasZoneFilters) matches = matches && zoneMatch;
+      if (selectedZone !== "All Zones") matches = matches && zoneMatch;
       if (hasAlertsFilter) matches = matches && alertsMatch;
 
       return matches;
     });
-  }, [activeFilters, searchQuery]);
+  }, [activeFilters, searchQuery, selectedZone]);
 
   // Group by Zone
   const groupedDrivers = useMemo(() => {
@@ -1055,53 +1079,105 @@ export const Drivers: React.FC = () => {
           isPanelOpen ? "mr-[400px]" : ""
         }`}
       >
-        {/* 1. TOP FILTERS */}
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide no-scrollbar">
-            <Filter size={16} className="text-[#efc07b] min-w-[16px]" />
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-2">
-              Filters:
-            </span>
-            {FILTERS.map((filter) => (
-              <button
-                key={filter}
-                onClick={() => toggleFilter(filter)}
-                className={`
-                  whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition-all border
-                  ${
-                    activeFilters.includes(filter)
-                      ? "bg-[#efc07b] text-[#0f3460] border-[#efc07b]"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-[#efc07b]/50 hover:text-[#0f3460]"
-                  }
-                `}
-              >
-                {filter}
-              </button>
-            ))}
-            {activeFilters.length > 0 && (
-              <button
-                onClick={() => setActiveFilters([])}
-                className="ml-auto text-xs text-red-400 hover:text-red-500 font-semibold whitespace-nowrap px-2"
-              >
-                Clear All
-              </button>
+        {/* 1. SEARCH BAR */}
+        <div className="relative w-full">
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            size={20}
+          />
+          <input
+            type="text"
+            placeholder="Search drivers by name, ID, buggy, or zone"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-12 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#efc07b] shadow-sm transition-all"
+          />
+        </div>
+
+        {/* 2. FILTERS */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide no-scrollbar">
+          <Filter size={16} className="text-[#efc07b] min-w-[16px]" />
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-2">
+            Filters:
+          </span>
+          {FILTERS.map((filter) => (
+            <button
+              key={filter}
+              onClick={() => toggleFilter(filter)}
+              className={`
+                whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition-all border
+                ${
+                  activeFilters.includes(filter)
+                    ? "bg-[#efc07b] text-[#0f3460] border-[#efc07b]"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-[#efc07b]/50 hover:text-[#0f3460]"
+                }
+              `}
+            >
+              {filter}
+            </button>
+          ))}
+
+          {/* Zone Dropdown */}
+          <div className="relative ml-auto" ref={zoneDropdownRef}>
+            <button
+              onClick={() => setIsZoneDropdownOpen(!isZoneDropdownOpen)}
+              className={`
+                flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border whitespace-nowrap
+                ${
+                  selectedZone !== "All Zones"
+                    ? "bg-[#efc07b] text-[#0f3460] border-[#efc07b]"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-[#efc07b]/50 hover:text-[#0f3460]"
+                }
+              `}
+            >
+              {selectedZone}
+              {isZoneDropdownOpen ? (
+                <ChevronDown
+                  size={14}
+                  className="rotate-180 transition-transform"
+                />
+              ) : (
+                <ChevronDown size={14} />
+              )}
+            </button>
+
+            {/* Zone Dropdown Menu */}
+            {isZoneDropdownOpen && (
+              <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
+                {ZONES.map((zone) => (
+                  <button
+                    key={zone}
+                    onClick={() => {
+                      setSelectedZone(zone);
+                      setIsZoneDropdownOpen(false);
+                    }}
+                    className={`
+                      w-full text-left px-4 py-2 text-xs font-inter transition-colors
+                      ${
+                        selectedZone === zone
+                          ? "bg-[#efc07b]/20 text-[#0f3460] font-semibold"
+                          : "text-slate-600 hover:bg-slate-50"
+                      }
+                    `}
+                  >
+                    {zone}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 
-          {/* 2. SEARCH BAR */}
-          <div className="relative w-full">
-            <Search
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-              size={20}
-            />
-            <input
-              type="text"
-              placeholder="Search drivers by name, ID, buggy, or zone"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#efc07b] shadow-sm transition-all"
-            />
-          </div>
+          {(activeFilters.length > 0 || selectedZone !== "All Zones") && (
+            <button
+              onClick={() => {
+                setActiveFilters([]);
+                setSelectedZone("All Zones");
+              }}
+              className="ml-2 text-xs text-red-400 hover:text-red-500 font-semibold whitespace-nowrap px-2"
+            >
+              Clear All
+            </button>
+          )}
         </div>
 
         {/* 3. GROUPED TABLE */}
@@ -1149,6 +1225,16 @@ export const Drivers: React.FC = () => {
                 {/* Driver Rows */}
                 {!isCollapsed && (
                   <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    {/* Table Header */}
+                    <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                      <div className="col-span-1"></div>
+                      <div className="col-span-3">Driver</div>
+                      <div className="col-span-2">Status</div>
+                      <div className="col-span-1">Buggy</div>
+                      <div className="col-span-1">Zone</div>
+                      <div className="col-span-2">Trips Today</div>
+                      <div className="col-span-2">Last Active</div>
+                    </div>
                     {drivers.map((driver, idx) => {
                       const isSelected = selectedIds.includes(driver.id);
                       const statusColor = getStatusColor(driver.status);
@@ -1158,12 +1244,12 @@ export const Drivers: React.FC = () => {
                           key={driver.id}
                           onClick={() => toggleSelection(driver.id)}
                           className={`
-                            flex items-center p-4 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
+                            grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
                             ${isSelected ? "bg-slate-50" : "hover:bg-slate-50"}
                           `}
                         >
                           {/* Checkbox */}
-                          <div className="w-10 flex-none">
+                          <div className="col-span-1 flex items-center">
                             {isSelected ? (
                               <CheckSquare
                                 className="text-[#efc07b]"
@@ -1177,27 +1263,25 @@ export const Drivers: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Avatar */}
-                          <div className="w-12 h-12 flex-none mr-3">
+                          {/* Driver (Avatar, Name, ID) */}
+                          <div className="col-span-3 flex items-center gap-3">
                             <img
                               src={driver.avatar}
                               alt={driver.name}
-                              className="w-12 h-12 rounded-full object-cover border-2 border-slate-200"
+                              className="w-10 h-10 rounded-full object-cover border-2 border-slate-200"
                             />
-                          </div>
-
-                          {/* Name & ID */}
-                          <div className="w-48 flex-none">
-                            <div className="font-manrope font-bold text-slate-900">
-                              {driver.name}
-                            </div>
-                            <div className="text-xs text-slate-500 mt-0.5">
-                              {driver.employeeId}
+                            <div>
+                              <div className="font-manrope font-bold text-slate-900">
+                                {driver.name}
+                              </div>
+                              <div className="text-xs text-slate-500">
+                                {driver.employeeId}
+                              </div>
                             </div>
                           </div>
 
-                          {/* Status Badge */}
-                          <div className="w-32 flex-none">
+                          {/* Status */}
+                          <div className="col-span-2 flex items-center">
                             <div className="flex items-center gap-1.5">
                               <div
                                 className="w-2 h-2 rounded-full"
@@ -1209,50 +1293,32 @@ export const Drivers: React.FC = () => {
                             </div>
                           </div>
 
-                          {/* Assigned Buggy */}
-                          <div className="w-24 flex-none">
-                            <div className="flex items-center gap-1 text-slate-600">
-                              <Car size={14} />
-                              <span className="text-sm font-semibold">
-                                {driver.assignedBuggy || "None"}
-                              </span>
-                            </div>
+                          {/* Buggy */}
+                          <div className="col-span-1 flex items-center">
+                            <span className="text-sm font-semibold text-slate-700">
+                              {driver.assignedBuggy || "—"}
+                            </span>
                           </div>
 
-                          {/* Assigned Zone */}
-                          <div className="w-28 flex-none">
+                          {/* Zone */}
+                          <div className="col-span-1 flex items-center">
                             <span className="text-sm font-medium text-slate-600">
-                              {driver.assignedZone
-                                ? `Zone ${driver.assignedZone}`
-                                : "Unassigned"}
+                              {driver.assignedZone || "—"}
                             </span>
                           </div>
 
                           {/* Trips Today */}
-                          <div className="w-24 flex-none text-center">
+                          <div className="col-span-2 flex items-center">
                             <span className="text-sm font-semibold text-slate-800">
                               {driver.tripsToday}
                             </span>
                           </div>
 
-                          {/* Last Updated */}
-                          <div className="w-32 flex-none text-right">
+                          {/* Last Active */}
+                          <div className="col-span-2 flex items-center">
                             <span className="text-xs text-slate-400">
                               {driver.lastUpdated}
                             </span>
-                          </div>
-
-                          {/* View Arrow */}
-                          <div className="w-10 flex-none flex justify-end">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSelection(driver.id);
-                              }}
-                              className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-700"
-                            >
-                              <ChevronRight size={16} />
-                            </button>
                           </div>
                         </div>
                       );
