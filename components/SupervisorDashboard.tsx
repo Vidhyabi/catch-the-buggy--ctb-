@@ -284,13 +284,48 @@ const MOCK_NOTIFICATIONS: Notification[] = [
   },
 ];
 
+// Get buggy count by zone
+const getZoneBuggyCount = (zone: ZoneId | null): number => {
+  const zoneBuggyCounts: Record<ZoneId, number> = {
+    [ZoneId.A]: 20,
+    [ZoneId.B]: 8,
+    [ZoneId.C]: 9,
+    [ZoneId.D]: 14,
+    [ZoneId.E]: 6,
+    [ZoneId.F]: 4,
+  };
+  return zone ? zoneBuggyCounts[zone] : 0;
+};
+
+// Get buggy fleet stats for a zone
+const getZoneBuggyFleetStats = (zone: ZoneId | null) => {
+  const total = getZoneBuggyCount(zone);
+
+  // Calculate approximate stats based on typical distribution
+  // These would ideally come from actual buggy data
+  const active = Math.floor(total * 0.5); // ~50% active
+  const idle = Math.floor(total * 0.3); // ~30% idle
+  const charging = Math.floor(total * 0.15); // ~15% charging
+  const maintenance = 1; // Always show 1 in maintenance
+
+  return {
+    total,
+    active,
+    idle,
+    onBreak: charging, // Using onBreak field for charging count
+    maintenance,
+    available: active + idle, // Available = active + idle
+  };
+};
+
 // Zone Header Card Component
 const ZoneHeaderCard: React.FC<{
   zone: ZoneId | null;
   stats: ReturnType<typeof getZoneFleetStats>;
+  buggyStats: ReturnType<typeof getZoneBuggyFleetStats>;
   pendingRequests: number;
   unreadAlerts: number;
-}> = ({ zone, stats, pendingRequests, unreadAlerts }) => {
+}> = ({ zone, stats, buggyStats, pendingRequests, unreadAlerts }) => {
   if (!zone) return null;
 
   return (
@@ -316,7 +351,7 @@ const ZoneHeaderCard: React.FC<{
         <StatPill
           icon={Car}
           label="Total Fleet"
-          value={stats.total.toString()}
+          value={buggyStats.total.toString()}
         />
         <StatPill
           icon={FileText}
@@ -352,11 +387,13 @@ const StatPill: React.FC<{
 
 // Zone Fleet Status Card
 const ZoneFleetStatusCard: React.FC<{
-  stats: ReturnType<typeof getZoneFleetStats>;
+  buggyStats: ReturnType<typeof getZoneBuggyFleetStats>;
   zone: ZoneId | null;
-}> = ({ stats, zone }) => {
+}> = ({ buggyStats, zone }) => {
   const percentage =
-    stats.total > 0 ? Math.round((stats.active / stats.total) * 100) : 0;
+    buggyStats.total > 0
+      ? Math.round((buggyStats.active / buggyStats.total) * 100)
+      : 0;
 
   return (
     <GlassCard className="p-5">
@@ -374,7 +411,7 @@ const ZoneFleetStatusCard: React.FC<{
           style={{ backgroundColor: getZoneColor(zone) }}
         >
           <span className="text-xl font-bold font-manrope text-white">
-            {stats.total}
+            {buggyStats.total}
           </span>
         </div>
         <div>
@@ -393,25 +430,32 @@ const ZoneFleetStatusCard: React.FC<{
       {/* Status Breakdown */}
       <div className="space-y-1">
         <StatRow
-          label="On Ride"
-          value={stats.active}
-          total={stats.total}
+          label="Active"
+          value={buggyStats.active}
+          total={buggyStats.total}
           color={THEME.success}
           icon={Navigation}
         />
         <StatRow
           label="Idle"
-          value={stats.idle}
-          total={stats.total}
+          value={buggyStats.idle}
+          total={buggyStats.total}
           color={THEME.info}
           icon={Circle}
         />
         <StatRow
-          label="On Break"
-          value={stats.onBreak}
-          total={stats.total}
+          label="Charging"
+          value={buggyStats.onBreak}
+          total={buggyStats.total}
           color={THEME.warning}
           icon={Coffee}
+        />
+        <StatRow
+          label="Maintenance"
+          value={buggyStats.maintenance}
+          total={buggyStats.total}
+          color={THEME.error}
+          icon={Wrench}
         />
       </div>
     </GlassCard>
@@ -836,9 +880,10 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
     },
   ];
 
-  // Buggy coordinates and data (all buggies from Dashboard)
+  // Buggy coordinates and data (all buggies - 80 total)
   const BUGGIES: BuggyData[] = [
-    // Zone A
+    // Zone A: 20 buggies total
+    // A1-A10: Active Daytime Buggies (Primary guest movement - always online during peak hours)
     {
       id: "A1",
       x: 0.45 * MAP_WIDTH,
@@ -854,155 +899,315 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
       id: "A2",
       x: 0.5 * MAP_WIDTH,
       y: 0.85 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 72,
+      status: "En Route" as const,
+      battery: 78,
       driver: "Sarah M.",
       location: "Arrival Porch",
       zone: ZoneId.A,
-      lastUpdated: "3 mins ago",
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-001",
     },
     {
       id: "A3",
       x: 0.48 * MAP_WIDTH,
       y: 0.82 * MAP_HEIGHT,
-      status: "Low Battery" as const,
-      battery: 15,
+      status: BuggyStatus.Active,
+      battery: 72,
       driver: "Mike T.",
       location: "Lobby Drop-off",
       zone: ZoneId.A,
-      lastUpdated: "10 mins ago",
+      lastUpdated: "2 mins ago",
     },
     {
       id: "A4",
       x: 0.52 * MAP_WIDTH,
       y: 0.83 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 90,
-      driver: null,
-      location: "Concierge",
-      zone: ZoneId.A,
-      lastUpdated: "30 mins ago",
-    },
-    {
-      id: "A5",
-      x: 0.46 * MAP_WIDTH,
-      y: 0.78 * MAP_HEIGHT,
       status: "En Route" as const,
       battery: 88,
       driver: "Jane S.",
       location: "Main Entrance",
       zone: ZoneId.A,
       lastUpdated: "Just now",
-      assignedRequest: "REQ-001",
+      assignedRequest: "REQ-002",
     },
     {
-      id: "A6",
-      x: 0.54 * MAP_WIDTH,
-      y: 0.81 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 92,
-      driver: null,
-      location: "Parking Area",
-      zone: ZoneId.A,
-      lastUpdated: "15 mins ago",
-    },
-    {
-      id: "A7",
-      x: 0.5 * MAP_WIDTH,
-      y: 0.79 * MAP_HEIGHT,
+      id: "A5",
+      x: 0.46 * MAP_WIDTH,
+      y: 0.78 * MAP_HEIGHT,
       status: BuggyStatus.Active,
       battery: 75,
       driver: "Bob K.",
       location: "Reception",
       zone: ZoneId.A,
+      lastUpdated: "3 mins ago",
+    },
+    {
+      id: "A6",
+      x: 0.54 * MAP_WIDTH,
+      y: 0.81 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 80,
+      driver: "Lisa A.",
+      location: "Concierge",
+      zone: ZoneId.A,
+      lastUpdated: "1 min ago",
+    },
+    {
+      id: "A7",
+      x: 0.5 * MAP_WIDTH,
+      y: 0.79 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 82,
+      driver: "Tom B.",
+      location: "Parking Area",
+      zone: ZoneId.A,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-003",
+    },
+    {
+      id: "A8",
+      x: 0.47 * MAP_WIDTH,
+      y: 0.84 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 70,
+      driver: "Emma C.",
+      location: "Grand Lobby",
+      zone: ZoneId.A,
       lastUpdated: "2 mins ago",
     },
-    // Zone B
     {
-      id: "B1",
-      x: 0.15 * MAP_WIDTH,
-      y: 0.15 * MAP_HEIGHT,
+      id: "A9",
+      x: 0.51 * MAP_WIDTH,
+      y: 0.81 * MAP_HEIGHT,
       status: BuggyStatus.Active,
-      battery: 65,
-      driver: "Alex R.",
-      location: "Villa 102",
-      zone: ZoneId.B,
+      battery: 68,
+      driver: "David E.",
+      location: "Arrival Porch",
+      zone: ZoneId.A,
+      lastUpdated: "1 min ago",
+    },
+    {
+      id: "A10",
+      x: 0.49 * MAP_WIDTH,
+      y: 0.83 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 76,
+      driver: "Anna F.",
+      location: "Lobby Drop-off",
+      zone: ZoneId.A,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-004",
+    },
+    // A11-A15: Reinforcement Buggies (Used only when needed - lobby queue > 10, rush, etc.)
+    {
+      id: "A11",
+      x: 0.53 * MAP_WIDTH,
+      y: 0.82 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 95,
+      driver: null,
+      location: "Standby Area",
+      zone: ZoneId.A,
       lastUpdated: "5 mins ago",
     },
     {
-      id: "B2",
-      x: 0.92 * MAP_WIDTH,
-      y: 0.42 * MAP_HEIGHT,
+      id: "A12",
+      x: 0.44 * MAP_WIDTH,
+      y: 0.81 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 92,
+      driver: null,
+      location: "Standby Area",
+      zone: ZoneId.A,
+      lastUpdated: "8 mins ago",
+    },
+    {
+      id: "A13",
+      x: 0.55 * MAP_WIDTH,
+      y: 0.84 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 88,
+      driver: "Mark G.",
+      location: "Grand Lobby",
+      zone: ZoneId.A,
+      lastUpdated: "2 mins ago",
+    },
+    {
+      id: "A14",
+      x: 0.43 * MAP_WIDTH,
+      y: 0.83 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 90,
+      driver: null,
+      location: "Standby Area",
+      zone: ZoneId.A,
+      lastUpdated: "10 mins ago",
+    },
+    {
+      id: "A15",
+      x: 0.56 * MAP_WIDTH,
+      y: 0.82 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 94,
+      driver: null,
+      location: "Standby Area",
+      zone: ZoneId.A,
+      lastUpdated: "12 mins ago",
+    },
+    // A16-A20: Night Shift + Emergency + Backup (Not normally shown in daytime unless activated)
+    {
+      id: "A16",
+      x: 0.91 * MAP_WIDTH,
+      y: 0.45 * MAP_HEIGHT,
       status: BuggyStatus.Charging,
       battery: 45,
       driver: null,
       location: "Buggy Depot",
-      zone: ZoneId.E,
+      zone: ZoneId.A,
+      lastUpdated: "2 hours ago",
+    },
+    {
+      id: "A17",
+      x: 0.92 * MAP_WIDTH,
+      y: 0.43 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 98,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.A,
       lastUpdated: "1 hour ago",
     },
     {
-      id: "B3",
+      id: "A18",
       x: 0.93 * MAP_WIDTH,
-      y: 0.28 * MAP_HEIGHT,
-      status: BuggyStatus.Maintenance,
-      battery: 0,
-      driver: null,
-      location: "Buggy Depot",
-      zone: ZoneId.F,
-      lastUpdated: "2 days ago",
-    },
-    {
-      id: "B4",
-      x: 0.25 * MAP_WIDTH,
-      y: 0.18 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 80,
-      driver: "Pat M.",
-      location: "Villa 105",
-      zone: ZoneId.B,
-      lastUpdated: "3 mins ago",
-    },
-    {
-      id: "B5",
-      x: 0.22 * MAP_WIDTH,
-      y: 0.3 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 95,
-      driver: null,
-      location: "Villa 108",
-      zone: ZoneId.B,
-      lastUpdated: "20 mins ago",
-    },
-    {
-      id: "B6",
-      x: 0.28 * MAP_WIDTH,
-      y: 0.22 * MAP_HEIGHT,
-      status: "En Route" as const,
-      battery: 70,
-      driver: "Sam L.",
-      location: "Villa 110",
-      zone: ZoneId.B,
-      lastUpdated: "1 min ago",
-      assignedRequest: "REQ-002",
-    },
-    {
-      id: "B7",
-      x: 0.9 * MAP_WIDTH,
       y: 0.44 * MAP_HEIGHT,
       status: BuggyStatus.Charging,
       battery: 50,
       driver: null,
       location: "Buggy Depot",
-      zone: ZoneId.E,
+      zone: ZoneId.A,
+      lastUpdated: "3 hours ago",
+    },
+    {
+      id: "A19",
+      x: 0.9 * MAP_WIDTH,
+      y: 0.46 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 96,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.A,
       lastUpdated: "45 mins ago",
     },
-    // Zone C
+    {
+      id: "A20",
+      x: 0.94 * MAP_WIDTH,
+      y: 0.42 * MAP_HEIGHT,
+      status: BuggyStatus.Maintenance,
+      battery: 0,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.A,
+      lastUpdated: "1 day ago",
+    },
+    // Zone B: 8 buggies
+    {
+      id: "B1",
+      x: 0.15 * MAP_WIDTH,
+      y: 0.15 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 75,
+      driver: "Alex R.",
+      location: "Villa 102",
+      zone: ZoneId.B,
+      lastUpdated: "2 mins ago",
+    },
+    {
+      id: "B2",
+      x: 0.25 * MAP_WIDTH,
+      y: 0.18 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 68,
+      driver: "Pat M.",
+      location: "Villa 105",
+      zone: ZoneId.B,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-005",
+    },
+    {
+      id: "B3",
+      x: 0.22 * MAP_WIDTH,
+      y: 0.3 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 72,
+      driver: "Sam L.",
+      location: "Villa 108",
+      zone: ZoneId.B,
+      lastUpdated: "3 mins ago",
+    },
+    {
+      id: "B4",
+      x: 0.28 * MAP_WIDTH,
+      y: 0.22 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 65,
+      driver: "Rachel K.",
+      location: "Villa 110",
+      zone: ZoneId.B,
+      lastUpdated: "1 min ago",
+    },
+    {
+      id: "B5",
+      x: 0.18 * MAP_WIDTH,
+      y: 0.2 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 88,
+      driver: null,
+      location: "Villa Junction",
+      zone: ZoneId.B,
+      lastUpdated: "15 mins ago",
+    },
+    {
+      id: "B6",
+      x: 0.2 * MAP_WIDTH,
+      y: 0.25 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 70,
+      driver: "James W.",
+      location: "Villa 115",
+      zone: ZoneId.B,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-006",
+    },
+    {
+      id: "B7",
+      x: 0.26 * MAP_WIDTH,
+      y: 0.16 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 78,
+      driver: "Maria G.",
+      location: "Villa 120",
+      zone: ZoneId.B,
+      lastUpdated: "2 mins ago",
+    },
+    {
+      id: "B8",
+      x: 0.24 * MAP_WIDTH,
+      y: 0.28 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 92,
+      driver: null,
+      location: "Villa 125",
+      zone: ZoneId.B,
+      lastUpdated: "20 mins ago",
+    },
+    // Zone C: 9 buggies
     {
       id: "C1",
       x: 0.12 * MAP_WIDTH,
       y: 0.6 * MAP_HEIGHT,
       status: BuggyStatus.Active,
-      battery: 55,
+      battery: 72,
       driver: "Emily W.",
       location: "Lagoon View",
       zone: ZoneId.C,
@@ -1012,149 +1217,252 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
       id: "C2",
       x: 0.15 * MAP_WIDTH,
       y: 0.65 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 85,
-      driver: null,
+      status: BuggyStatus.Active,
+      battery: 68,
+      driver: "Chris T.",
       location: "Villa 201",
       zone: ZoneId.C,
-      lastUpdated: "25 mins ago",
+      lastUpdated: "3 mins ago",
     },
     {
       id: "C3",
       x: 0.18 * MAP_WIDTH,
       y: 0.58 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 60,
-      driver: "Chris T.",
+      status: "En Route" as const,
+      battery: 75,
+      driver: "Lisa P.",
       location: "Villa 203",
       zone: ZoneId.C,
-      lastUpdated: "4 mins ago",
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-007",
     },
     {
       id: "C4",
       x: 0.14 * MAP_WIDTH,
       y: 0.7 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 90,
-      driver: null,
+      status: BuggyStatus.Active,
+      battery: 70,
+      driver: "Robert H.",
       location: "Villa 205",
       zone: ZoneId.C,
-      lastUpdated: "18 mins ago",
+      lastUpdated: "1 min ago",
     },
     {
       id: "C5",
       x: 0.2 * MAP_WIDTH,
       y: 0.62 * MAP_HEIGHT,
-      status: "En Route" as const,
-      battery: 68,
-      driver: "Lisa P.",
+      status: BuggyStatus.Idle,
+      battery: 85,
+      driver: null,
       location: "Villa 207",
       zone: ZoneId.C,
-      lastUpdated: "Just now",
-      assignedRequest: "REQ-003",
+      lastUpdated: "18 mins ago",
     },
     {
       id: "C6",
-      x: 0.93 * MAP_WIDTH,
-      y: 0.41 * MAP_HEIGHT,
-      status: BuggyStatus.Charging,
-      battery: 40,
-      driver: null,
-      location: "Buggy Depot",
-      zone: ZoneId.E,
-      lastUpdated: "1.5 hours ago",
+      x: 0.16 * MAP_WIDTH,
+      y: 0.63 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 66,
+      driver: "Nancy L.",
+      location: "Villa 209",
+      zone: ZoneId.C,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-008",
     },
     {
       id: "C7",
       x: 0.22 * MAP_WIDTH,
       y: 0.64 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 88,
-      driver: null,
-      location: "Villa 209",
+      status: BuggyStatus.Active,
+      battery: 73,
+      driver: "Kevin M.",
+      location: "Villa 211",
       zone: ZoneId.C,
-      lastUpdated: "12 mins ago",
+      lastUpdated: "2 mins ago",
     },
-    // Zone D
+    {
+      id: "C8",
+      x: 0.19 * MAP_WIDTH,
+      y: 0.67 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 90,
+      driver: null,
+      location: "Villa 215",
+      zone: ZoneId.C,
+      lastUpdated: "22 mins ago",
+    },
+    {
+      id: "C9",
+      x: 0.17 * MAP_WIDTH,
+      y: 0.59 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 77,
+      driver: "Susan D.",
+      location: "Villa 220",
+      zone: ZoneId.C,
+      lastUpdated: "1 min ago",
+    },
+    // Zone D: 14 buggies
     {
       id: "D1",
       x: 0.42 * MAP_WIDTH,
       y: 0.42 * MAP_HEIGHT,
       status: BuggyStatus.Active,
-      battery: 88,
+      battery: 85,
       driver: "Chris P.",
       location: "Pool Bar",
       zone: ZoneId.D,
-      lastUpdated: "Just now",
+      lastUpdated: "1 min ago",
     },
     {
       id: "D2",
       x: 0.48 * MAP_WIDTH,
       y: 0.45 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 92,
-      driver: null,
+      status: "En Route" as const,
+      battery: 78,
+      driver: "Anna K.",
       location: "Dining Hall",
       zone: ZoneId.D,
-      lastUpdated: "15 mins ago",
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-009",
     },
     {
       id: "D3",
       x: 0.45 * MAP_WIDTH,
       y: 0.4 * MAP_HEIGHT,
       status: BuggyStatus.Active,
-      battery: 75,
+      battery: 80,
       driver: "Mark R.",
       location: "Restaurant",
       zone: ZoneId.D,
-      lastUpdated: "5 mins ago",
+      lastUpdated: "2 mins ago",
     },
     {
       id: "D4",
       x: 0.5 * MAP_WIDTH,
       y: 0.43 * MAP_HEIGHT,
-      status: "En Route" as const,
-      battery: 82,
-      driver: "Anna K.",
+      status: BuggyStatus.Active,
+      battery: 75,
+      driver: "Tom H.",
       location: "Cafe",
       zone: ZoneId.D,
-      lastUpdated: "1 min ago",
-      assignedRequest: "REQ-004",
+      lastUpdated: "3 mins ago",
     },
     {
       id: "D5",
       x: 0.47 * MAP_WIDTH,
       y: 0.38 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 70,
-      driver: "Tom H.",
+      status: "En Route" as const,
+      battery: 72,
+      driver: "Linda S.",
       location: "Lounge",
       zone: ZoneId.D,
-      lastUpdated: "3 mins ago",
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-010",
     },
     {
       id: "D6",
       x: 0.52 * MAP_WIDTH,
       y: 0.41 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 95,
-      driver: null,
+      status: BuggyStatus.Active,
+      battery: 68,
+      driver: "Paul W.",
       location: "Bar Area",
       zone: ZoneId.D,
-      lastUpdated: "22 mins ago",
+      lastUpdated: "1 min ago",
     },
     {
       id: "D7",
-      x: 0.91 * MAP_WIDTH,
-      y: 0.43 * MAP_HEIGHT,
-      status: BuggyStatus.Charging,
-      battery: 55,
+      x: 0.44 * MAP_WIDTH,
+      y: 0.44 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 88,
       driver: null,
-      location: "Buggy Depot",
-      zone: ZoneId.E,
-      lastUpdated: "1 hour ago",
+      location: "Pool Area",
+      zone: ZoneId.D,
+      lastUpdated: "12 mins ago",
     },
-    // Zone E
+    {
+      id: "D8",
+      x: 0.49 * MAP_WIDTH,
+      y: 0.39 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 82,
+      driver: "Carol B.",
+      location: "Terrace",
+      zone: ZoneId.D,
+      lastUpdated: "2 mins ago",
+    },
+    {
+      id: "D9",
+      x: 0.46 * MAP_WIDTH,
+      y: 0.43 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 70,
+      driver: "Frank J.",
+      location: "Garden View",
+      zone: ZoneId.D,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-011",
+    },
+    {
+      id: "D10",
+      x: 0.51 * MAP_WIDTH,
+      y: 0.42 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 76,
+      driver: "Grace L.",
+      location: "Main Dining",
+      zone: ZoneId.D,
+      lastUpdated: "1 min ago",
+    },
+    {
+      id: "D11",
+      x: 0.43 * MAP_WIDTH,
+      y: 0.41 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 90,
+      driver: null,
+      location: "Outdoor Seating",
+      zone: ZoneId.D,
+      lastUpdated: "18 mins ago",
+    },
+    {
+      id: "D12",
+      x: 0.48 * MAP_WIDTH,
+      y: 0.37 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 74,
+      driver: "Henry M.",
+      location: "Private Dining",
+      zone: ZoneId.D,
+      lastUpdated: "2 mins ago",
+    },
+    {
+      id: "D13",
+      x: 0.45 * MAP_WIDTH,
+      y: 0.46 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 86,
+      driver: null,
+      location: "Wine Bar",
+      zone: ZoneId.D,
+      lastUpdated: "15 mins ago",
+    },
+    {
+      id: "D14",
+      x: 0.5 * MAP_WIDTH,
+      y: 0.4 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 69,
+      driver: "Irene N.",
+      location: "Buffet Area",
+      zone: ZoneId.D,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-012",
+    },
+    // Zone E: 6 buggies
     {
       id: "E1",
       x: 0.75 * MAP_WIDTH,
@@ -1164,155 +1472,117 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
       driver: "Lisa K.",
       location: "Beach Shack",
       zone: ZoneId.E,
-      lastUpdated: "8 mins ago",
+      lastUpdated: "2 mins ago",
     },
     {
       id: "E2",
       x: 0.8 * MAP_WIDTH,
       y: 0.6 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 40,
-      driver: "Tom H.",
+      status: "En Route" as const,
+      battery: 72,
+      driver: "Paul S.",
       location: "Sunset Deck",
       zone: ZoneId.E,
-      lastUpdated: "12 mins ago",
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-013",
     },
     {
       id: "E3",
       x: 0.78 * MAP_WIDTH,
       y: 0.52 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 87,
-      driver: null,
+      status: BuggyStatus.Active,
+      battery: 75,
+      driver: "Karen M.",
       location: "Beach Area",
       zone: ZoneId.E,
-      lastUpdated: "30 mins ago",
+      lastUpdated: "1 min ago",
     },
     {
       id: "E4",
       x: 0.82 * MAP_WIDTH,
       y: 0.58 * MAP_HEIGHT,
-      status: "En Route" as const,
-      battery: 65,
-      driver: "Paul S.",
+      status: BuggyStatus.Active,
+      battery: 68,
+      driver: "Oliver T.",
       location: "Water Sports",
       zone: ZoneId.E,
-      lastUpdated: "2 mins ago",
-      assignedRequest: "REQ-005",
+      lastUpdated: "3 mins ago",
     },
     {
       id: "E5",
-      x: 0.95 * MAP_WIDTH,
-      y: 0.4 * MAP_HEIGHT,
-      status: BuggyStatus.Charging,
-      battery: 48,
+      x: 0.84 * MAP_WIDTH,
+      y: 0.55 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 88,
       driver: null,
-      location: "Buggy Depot",
+      location: "Pool Area",
       zone: ZoneId.E,
-      lastUpdated: "1.5 hours ago",
+      lastUpdated: "20 mins ago",
     },
     {
       id: "E6",
-      x: 0.84 * MAP_WIDTH,
-      y: 0.55 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 72,
-      driver: "Karen M.",
-      location: "Pool Area",
-      zone: ZoneId.E,
-      lastUpdated: "6 mins ago",
-    },
-    {
-      id: "E7",
       x: 0.79 * MAP_WIDTH,
       y: 0.62 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 91,
-      driver: null,
+      status: "En Route" as const,
+      battery: 70,
+      driver: "Patricia V.",
       location: "Recreation Zone",
       zone: ZoneId.E,
-      lastUpdated: "17 mins ago",
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-014",
     },
-    // Zone F
+    // Zone F: 4 buggies
     {
       id: "F1",
       x: 0.7 * MAP_WIDTH,
       y: 0.15 * MAP_HEIGHT,
       status: BuggyStatus.Active,
-      battery: 60,
+      battery: 76,
       driver: "David B.",
       location: "Banquet Hall",
       zone: ZoneId.F,
-      lastUpdated: "4 mins ago",
+      lastUpdated: "2 mins ago",
     },
     {
       id: "F2",
       x: 0.75 * MAP_WIDTH,
       y: 0.18 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 55,
-      driver: "Nancy L.",
+      status: "En Route" as const,
+      battery: 73,
+      driver: "Steve W.",
       location: "Conference Room",
       zone: ZoneId.F,
-      lastUpdated: "7 mins ago",
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-015",
     },
     {
       id: "F3",
       x: 0.72 * MAP_WIDTH,
       y: 0.2 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 89,
-      driver: null,
+      status: BuggyStatus.Active,
+      battery: 68,
+      driver: "Rachel T.",
       location: "Event Space",
       zone: ZoneId.F,
-      lastUpdated: "28 mins ago",
+      lastUpdated: "1 min ago",
     },
     {
       id: "F4",
       x: 0.78 * MAP_WIDTH,
       y: 0.16 * MAP_HEIGHT,
-      status: "En Route" as const,
-      battery: 73,
-      driver: "Steve W.",
+      status: BuggyStatus.Idle,
+      battery: 85,
+      driver: null,
       location: "Ballroom",
       zone: ZoneId.F,
-      lastUpdated: "1 min ago",
-      assignedRequest: "REQ-006",
-    },
-    {
-      id: "F5",
-      x: 0.89 * MAP_WIDTH,
-      y: 0.45 * MAP_HEIGHT,
-      status: BuggyStatus.Charging,
-      battery: 42,
-      driver: null,
-      location: "Buggy Depot",
-      zone: ZoneId.E,
-      lastUpdated: "2 hours ago",
-    },
-    {
-      id: "F6",
-      x: 0.8 * MAP_WIDTH,
-      y: 0.19 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 68,
-      driver: "Rachel T.",
-      location: "Meeting Room",
-      zone: ZoneId.F,
-      lastUpdated: "5 mins ago",
-    },
-    {
-      id: "F7",
-      x: 0.76 * MAP_WIDTH,
-      y: 0.17 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 94,
-      driver: null,
-      location: "Exhibition Hall",
-      zone: ZoneId.F,
-      lastUpdated: "19 mins ago",
+      lastUpdated: "25 mins ago",
     },
   ];
+
+  // Filter buggies to only show those in the supervisor's assigned zone
+  const filteredBuggies = assignedZone
+    ? BUGGIES.filter((buggy) => buggy.zone === assignedZone)
+    : BUGGIES;
 
   // Get buggy status color
   const getBuggyStatusColor = (
@@ -1516,7 +1786,7 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
           </div>
 
           {/* Buggy Markers Overlay */}
-          {BUGGIES.map((buggy) => {
+          {filteredBuggies.map((buggy) => {
             const statusColor = getBuggyStatusColor(buggy.status);
             const isActive = buggy.status === BuggyStatus.Active;
 
@@ -1983,6 +2253,7 @@ export const SupervisorDashboard: React.FC = () => {
     supervisorAssignedZone
   );
   const fleetStats = getZoneFleetStats(MOCK_DRIVERS, supervisorAssignedZone);
+  const buggyStats = getZoneBuggyFleetStats(supervisorAssignedZone);
 
   // Calculate actual stats
   const pendingRequestsCount = zoneRequests.filter(
@@ -1997,6 +2268,7 @@ export const SupervisorDashboard: React.FC = () => {
         <ZoneHeaderCard
           zone={supervisorAssignedZone}
           stats={fleetStats}
+          buggyStats={buggyStats}
           pendingRequests={pendingRequestsCount}
           unreadAlerts={unreadAlertsCount}
         />
@@ -2011,7 +2283,7 @@ export const SupervisorDashboard: React.FC = () => {
           {/* Right: Sidebar Cards (3 columns) */}
           <div className="col-span-12 lg:col-span-3 space-y-6">
             <ZoneFleetStatusCard
-              stats={fleetStats}
+              buggyStats={buggyStats}
               zone={supervisorAssignedZone}
             />
             <ZoneAlertsCard alerts={zoneAlerts} />
