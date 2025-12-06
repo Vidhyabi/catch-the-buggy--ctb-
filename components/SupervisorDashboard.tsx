@@ -4,7 +4,7 @@ import {
   Car,
   FileText,
   AlertCircle,
-  MapPin, 
+  MapPin,
   Navigation,
   Circle,
   Coffee,
@@ -16,6 +16,15 @@ import {
   Minus,
   RefreshCw,
   Move,
+  X,
+  User,
+  ChevronRight,
+  Zap,
+  Info,
+  Battery,
+  Clock,
+  History,
+  MoveRight,
 } from "lucide-react";
 import { useRole } from "../contexts/RoleContext";
 import { GlassCard } from "./GlassCard";
@@ -577,10 +586,48 @@ interface BuggyData {
   assignedRequest?: string | null;
 }
 
-// Zone-Scoped Map Component
-const ZoneScopedMap: React.FC<{ assignedZone: ZoneId | null }> = ({
+// Zone Tabs Component
+const ZoneTabs = ({
+  selected,
+  onSelect,
+}: {
+  selected: string;
+  onSelect: (id: string) => void;
+}) => {
+  const tabs = ["Full Map", ...Object.values(ZoneId)];
+
+  return (
+    <div className="flex items-center gap-1 bg-[#16213e] p-1 rounded-xl border border-white/10 shadow-sm">
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          onClick={() => onSelect(tab)}
+          className={`
+            px-4 py-1.5 rounded-lg text-xs font-semibold font-inter transition-all duration-300
+            ${
+              selected === tab
+                ? "bg-[#efc07b] text-[#0f3460] shadow-sm"
+                : "text-[#dfe6f2] hover:bg-white/5 opacity-70 hover:opacity-100"
+            }
+          `}
+        >
+          {tab === "Full Map" ? "Full Map" : `Zone ${tab}`}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+// Full Interactive Map Component (from Operations Manager)
+const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
   assignedZone,
 }) => {
+  const [selectedZone, setSelectedZone] = useState<string>(
+    assignedZone || "Full Map"
+  );
+  const [selectedBuggy, setSelectedBuggy] = useState<BuggyData | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
   // Map dimensions
   const MAP_WIDTH = 3240;
   const MAP_HEIGHT = 2070;
@@ -591,188 +638,153 @@ const ZoneScopedMap: React.FC<{ assignedZone: ZoneId | null }> = ({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const mapRef = useRef<HTMLDivElement>(null);
 
-  // Buggy coordinates and data (filtered to supervisor's zone)
-  const ALL_BUGGIES: BuggyData[] = [
-    // Zone A buggies
-    {
-      id: "A1",
-      x: 0.45 * MAP_WIDTH,
-      y: 0.8 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 85,
-      driver: "John D.",
-      location: "Grand Lobby",
-      zone: ZoneId.A,
-      lastUpdated: "1 min ago",
-    },
-    {
-      id: "A2",
-      x: 0.5 * MAP_WIDTH,
-      y: 0.85 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 72,
-      driver: "Sarah M.",
-      location: "Arrival Porch",
-      zone: ZoneId.A,
-      lastUpdated: "3 mins ago",
-    },
-    {
-      id: "A3",
-      x: 0.48 * MAP_WIDTH,
-      y: 0.82 * MAP_HEIGHT,
-      status: "Low Battery" as const,
-      battery: 15,
-      driver: "Mike T.",
-      location: "Lobby Drop-off",
-      zone: ZoneId.A,
-      lastUpdated: "10 mins ago",
-    },
-    // Zone B buggies
-    {
-      id: "B1",
-      x: 0.15 * MAP_WIDTH,
-      y: 0.15 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 65,
-      driver: "Alex R.",
-      location: "Villa 102",
-      zone: ZoneId.B,
-      lastUpdated: "5 mins ago",
-    },
-    {
-      id: "B4",
-      x: 0.25 * MAP_WIDTH,
-      y: 0.18 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 80,
-      driver: "Pat M.",
-      location: "Villa 105",
-      zone: ZoneId.B,
-      lastUpdated: "3 mins ago",
-    },
-    {
-      id: "B5",
-      x: 0.22 * MAP_WIDTH,
-      y: 0.3 * MAP_HEIGHT,
-      status: BuggyStatus.Idle,
-      battery: 95,
-      driver: null,
-      location: "Villa 108",
-      zone: ZoneId.B,
-      lastUpdated: "20 mins ago",
-    },
-    {
-      id: "B6",
-      x: 0.28 * MAP_WIDTH,
-      y: 0.22 * MAP_HEIGHT,
-      status: "En Route" as const,
-      battery: 70,
-      driver: "Sam L.",
-      location: "Villa 110",
-      zone: ZoneId.B,
-      lastUpdated: "1 min ago",
-      assignedRequest: "REQ-002",
-    },
-    // Zone C buggies
-    {
-      id: "C1",
-      x: 0.12 * MAP_WIDTH,
-      y: 0.6 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 55,
-      driver: "Emily W.",
-      location: "Lagoon View",
-      zone: ZoneId.C,
-      lastUpdated: "2 mins ago",
-    },
-    {
-      id: "C3",
-      x: 0.18 * MAP_WIDTH,
-      y: 0.58 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 60,
-      driver: "Chris T.",
-      location: "Villa 203",
-      zone: ZoneId.C,
-      lastUpdated: "4 mins ago",
-    },
-    // Zone D buggies
-    {
-      id: "D1",
-      x: 0.42 * MAP_WIDTH,
-      y: 0.42 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 88,
-      driver: "Chris P.",
-      location: "Pool Bar",
-      zone: ZoneId.D,
-      lastUpdated: "Just now",
-    },
-    {
-      id: "D3",
-      x: 0.45 * MAP_WIDTH,
-      y: 0.4 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 75,
-      driver: "Mark R.",
-      location: "Restaurant",
-      zone: ZoneId.D,
-      lastUpdated: "5 mins ago",
-    },
-    // Zone E buggies
-    {
-      id: "E1",
-      x: 0.75 * MAP_WIDTH,
-      y: 0.55 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 78,
-      driver: "Lisa K.",
-      location: "Beach Shack",
-      zone: ZoneId.E,
-      lastUpdated: "8 mins ago",
-    },
-    {
-      id: "E2",
-      x: 0.8 * MAP_WIDTH,
-      y: 0.6 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 40,
-      driver: "Tom H.",
-      location: "Sunset Deck",
-      zone: ZoneId.E,
-      lastUpdated: "12 mins ago",
-    },
-    // Zone F buggies
-    {
-      id: "F1",
-      x: 0.7 * MAP_WIDTH,
-      y: 0.15 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 60,
-      driver: "David B.",
-      location: "Banquet Hall",
-      zone: ZoneId.F,
-      lastUpdated: "4 mins ago",
-    },
-    {
-      id: "F2",
-      x: 0.75 * MAP_WIDTH,
-      y: 0.18 * MAP_HEIGHT,
-      status: BuggyStatus.Active,
-      battery: 55,
-      driver: "Nancy L.",
-      location: "Conference Room",
-      zone: ZoneId.F,
-      lastUpdated: "7 mins ago",
-    },
-  ];
+  // Zoom Handler
+  const handleZoom = (direction: "in" | "out") => {
+    setTransform((prev) => {
+      const newScale =
+        direction === "in"
+          ? Math.min(prev.scale + 0.5, 4)
+          : Math.max(prev.scale - 0.5, 1);
+      return { ...prev, scale: newScale };
+    });
+  };
 
-  // Filter buggies to only show those in the supervisor's assigned zone
-  const BUGGIES = assignedZone
-    ? ALL_BUGGIES.filter((b) => b.zone === assignedZone)
-    : ALL_BUGGIES;
+  // Wheel Zoom
+  const handleWheel = (e: React.WheelEvent) => {
+    e.stopPropagation();
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    setTransform((prev) => ({
+      ...prev,
+      scale: Math.min(Math.max(prev.scale + delta, 1), 5),
+    }));
+  };
 
-  // Zone Hotspots
+  // Pan Handlers
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setDragStart({ x: e.clientX - transform.x, y: e.clientY - transform.y });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    setTransform((prev) => ({
+      ...prev,
+      x: e.clientX - dragStart.x,
+      y: e.clientY - dragStart.y,
+    }));
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  // Initialize map view on mount - zoom to assigned zone if available
+  useEffect(() => {
+    const initializeMap = () => {
+      if (!mapRef.current) {
+        setTimeout(initializeMap, 100);
+        return;
+      }
+
+      if (assignedZone) {
+        handleZoneSelect(assignedZone);
+      } else {
+        // Initialize to full map view
+        const containerWidth = mapRef.current.clientWidth;
+        const containerHeight = mapRef.current.clientHeight;
+
+        if (containerWidth > 0 && containerHeight > 0) {
+          const scaleX = containerWidth / MAP_WIDTH;
+          const scaleY = containerHeight / MAP_HEIGHT;
+          const scale = Math.min(scaleX, scaleY);
+
+          const mapScaledWidth = MAP_WIDTH * scale;
+          const mapScaledHeight = MAP_HEIGHT * scale;
+          const offsetX = (containerWidth - mapScaledWidth) / 2;
+          const offsetY = (containerHeight - mapScaledHeight) / 2;
+
+          setTransform({ scale, x: offsetX, y: offsetY });
+        }
+      }
+    };
+
+    initializeMap();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Handle Zone Selection (Zoom to area)
+  const handleZoneSelect = (zone: string) => {
+    const normalizedZone = zone.trim();
+    setSelectedZone(normalizedZone);
+
+    requestAnimationFrame(() => {
+      if (!mapRef.current) {
+        setTimeout(() => {
+          if (mapRef.current) {
+            handleZoneSelect(normalizedZone);
+          }
+        }, 100);
+        return;
+      }
+
+      const containerWidth = mapRef.current.clientWidth;
+      const containerHeight = mapRef.current.clientHeight;
+
+      if (containerWidth === 0 || containerHeight === 0) {
+        setTimeout(() => {
+          if (
+            mapRef.current &&
+            mapRef.current.clientWidth > 0 &&
+            mapRef.current.clientHeight > 0
+          ) {
+            handleZoneSelect(normalizedZone);
+          }
+        }, 100);
+        return;
+      }
+
+      if (normalizedZone === "Full Map" || normalizedZone === "FullMap") {
+        const scaleX = containerWidth / MAP_WIDTH;
+        const scaleY = containerHeight / MAP_HEIGHT;
+        const scale = Math.min(scaleX, scaleY);
+
+        const mapScaledWidth = MAP_WIDTH * scale;
+        const mapScaledHeight = MAP_HEIGHT * scale;
+        const offsetX = (containerWidth - mapScaledWidth) / 2;
+        const offsetY = (containerHeight - mapScaledHeight) / 2;
+
+        setTransform({ scale, x: offsetX, y: offsetY });
+      } else {
+        const zoneData = ZONES.find((z) => z.id === zone);
+        if (!zoneData) return;
+
+        const leftPercent = parseFloat(zoneData.left) / 100;
+        const topPercent = parseFloat(zoneData.top) / 100;
+        const widthPercent = parseFloat(zoneData.width) / 100;
+        const heightPercent = parseFloat(zoneData.height) / 100;
+
+        const x = leftPercent * MAP_WIDTH;
+        const y = topPercent * MAP_HEIGHT;
+        const width = widthPercent * MAP_WIDTH;
+        const height = heightPercent * MAP_HEIGHT;
+
+        const cx = x + width / 2;
+        const cy = y + height / 2;
+
+        const scaleX = containerWidth / width;
+        const scaleY = containerHeight / height;
+        const scale = Math.min(scaleX, scaleY) * 0.55;
+
+        const offsetX = -(cx * scale - containerWidth / 2);
+        const offsetY = -(cy * scale - containerHeight / 2);
+
+        setTransform({ scale, x: offsetX, y: offsetY });
+      }
+    });
+  };
+
+  // Zone Hotspots (must be defined before use)
   const ZONES = [
     {
       id: "A",
@@ -821,6 +833,484 @@ const ZoneScopedMap: React.FC<{ assignedZone: ZoneId | null }> = ({
       width: "40%",
       height: "25%",
       label: "Zone F: Events",
+    },
+  ];
+
+  // Buggy coordinates and data (all buggies from Dashboard)
+  const BUGGIES: BuggyData[] = [
+    // Zone A
+    {
+      id: "A1",
+      x: 0.45 * MAP_WIDTH,
+      y: 0.8 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 85,
+      driver: "John D.",
+      location: "Grand Lobby",
+      zone: ZoneId.A,
+      lastUpdated: "1 min ago",
+    },
+    {
+      id: "A2",
+      x: 0.5 * MAP_WIDTH,
+      y: 0.85 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 72,
+      driver: "Sarah M.",
+      location: "Arrival Porch",
+      zone: ZoneId.A,
+      lastUpdated: "3 mins ago",
+    },
+    {
+      id: "A3",
+      x: 0.48 * MAP_WIDTH,
+      y: 0.82 * MAP_HEIGHT,
+      status: "Low Battery" as const,
+      battery: 15,
+      driver: "Mike T.",
+      location: "Lobby Drop-off",
+      zone: ZoneId.A,
+      lastUpdated: "10 mins ago",
+    },
+    {
+      id: "A4",
+      x: 0.52 * MAP_WIDTH,
+      y: 0.83 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 90,
+      driver: null,
+      location: "Concierge",
+      zone: ZoneId.A,
+      lastUpdated: "30 mins ago",
+    },
+    {
+      id: "A5",
+      x: 0.46 * MAP_WIDTH,
+      y: 0.78 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 88,
+      driver: "Jane S.",
+      location: "Main Entrance",
+      zone: ZoneId.A,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-001",
+    },
+    {
+      id: "A6",
+      x: 0.54 * MAP_WIDTH,
+      y: 0.81 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 92,
+      driver: null,
+      location: "Parking Area",
+      zone: ZoneId.A,
+      lastUpdated: "15 mins ago",
+    },
+    {
+      id: "A7",
+      x: 0.5 * MAP_WIDTH,
+      y: 0.79 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 75,
+      driver: "Bob K.",
+      location: "Reception",
+      zone: ZoneId.A,
+      lastUpdated: "2 mins ago",
+    },
+    // Zone B
+    {
+      id: "B1",
+      x: 0.15 * MAP_WIDTH,
+      y: 0.15 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 65,
+      driver: "Alex R.",
+      location: "Villa 102",
+      zone: ZoneId.B,
+      lastUpdated: "5 mins ago",
+    },
+    {
+      id: "B2",
+      x: 0.92 * MAP_WIDTH,
+      y: 0.42 * MAP_HEIGHT,
+      status: BuggyStatus.Charging,
+      battery: 45,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.E,
+      lastUpdated: "1 hour ago",
+    },
+    {
+      id: "B3",
+      x: 0.93 * MAP_WIDTH,
+      y: 0.28 * MAP_HEIGHT,
+      status: BuggyStatus.Maintenance,
+      battery: 0,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.F,
+      lastUpdated: "2 days ago",
+    },
+    {
+      id: "B4",
+      x: 0.25 * MAP_WIDTH,
+      y: 0.18 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 80,
+      driver: "Pat M.",
+      location: "Villa 105",
+      zone: ZoneId.B,
+      lastUpdated: "3 mins ago",
+    },
+    {
+      id: "B5",
+      x: 0.22 * MAP_WIDTH,
+      y: 0.3 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 95,
+      driver: null,
+      location: "Villa 108",
+      zone: ZoneId.B,
+      lastUpdated: "20 mins ago",
+    },
+    {
+      id: "B6",
+      x: 0.28 * MAP_WIDTH,
+      y: 0.22 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 70,
+      driver: "Sam L.",
+      location: "Villa 110",
+      zone: ZoneId.B,
+      lastUpdated: "1 min ago",
+      assignedRequest: "REQ-002",
+    },
+    {
+      id: "B7",
+      x: 0.9 * MAP_WIDTH,
+      y: 0.44 * MAP_HEIGHT,
+      status: BuggyStatus.Charging,
+      battery: 50,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.E,
+      lastUpdated: "45 mins ago",
+    },
+    // Zone C
+    {
+      id: "C1",
+      x: 0.12 * MAP_WIDTH,
+      y: 0.6 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 55,
+      driver: "Emily W.",
+      location: "Lagoon View",
+      zone: ZoneId.C,
+      lastUpdated: "2 mins ago",
+    },
+    {
+      id: "C2",
+      x: 0.15 * MAP_WIDTH,
+      y: 0.65 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 85,
+      driver: null,
+      location: "Villa 201",
+      zone: ZoneId.C,
+      lastUpdated: "25 mins ago",
+    },
+    {
+      id: "C3",
+      x: 0.18 * MAP_WIDTH,
+      y: 0.58 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 60,
+      driver: "Chris T.",
+      location: "Villa 203",
+      zone: ZoneId.C,
+      lastUpdated: "4 mins ago",
+    },
+    {
+      id: "C4",
+      x: 0.14 * MAP_WIDTH,
+      y: 0.7 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 90,
+      driver: null,
+      location: "Villa 205",
+      zone: ZoneId.C,
+      lastUpdated: "18 mins ago",
+    },
+    {
+      id: "C5",
+      x: 0.2 * MAP_WIDTH,
+      y: 0.62 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 68,
+      driver: "Lisa P.",
+      location: "Villa 207",
+      zone: ZoneId.C,
+      lastUpdated: "Just now",
+      assignedRequest: "REQ-003",
+    },
+    {
+      id: "C6",
+      x: 0.93 * MAP_WIDTH,
+      y: 0.41 * MAP_HEIGHT,
+      status: BuggyStatus.Charging,
+      battery: 40,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.E,
+      lastUpdated: "1.5 hours ago",
+    },
+    {
+      id: "C7",
+      x: 0.22 * MAP_WIDTH,
+      y: 0.64 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 88,
+      driver: null,
+      location: "Villa 209",
+      zone: ZoneId.C,
+      lastUpdated: "12 mins ago",
+    },
+    // Zone D
+    {
+      id: "D1",
+      x: 0.42 * MAP_WIDTH,
+      y: 0.42 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 88,
+      driver: "Chris P.",
+      location: "Pool Bar",
+      zone: ZoneId.D,
+      lastUpdated: "Just now",
+    },
+    {
+      id: "D2",
+      x: 0.48 * MAP_WIDTH,
+      y: 0.45 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 92,
+      driver: null,
+      location: "Dining Hall",
+      zone: ZoneId.D,
+      lastUpdated: "15 mins ago",
+    },
+    {
+      id: "D3",
+      x: 0.45 * MAP_WIDTH,
+      y: 0.4 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 75,
+      driver: "Mark R.",
+      location: "Restaurant",
+      zone: ZoneId.D,
+      lastUpdated: "5 mins ago",
+    },
+    {
+      id: "D4",
+      x: 0.5 * MAP_WIDTH,
+      y: 0.43 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 82,
+      driver: "Anna K.",
+      location: "Cafe",
+      zone: ZoneId.D,
+      lastUpdated: "1 min ago",
+      assignedRequest: "REQ-004",
+    },
+    {
+      id: "D5",
+      x: 0.47 * MAP_WIDTH,
+      y: 0.38 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 70,
+      driver: "Tom H.",
+      location: "Lounge",
+      zone: ZoneId.D,
+      lastUpdated: "3 mins ago",
+    },
+    {
+      id: "D6",
+      x: 0.52 * MAP_WIDTH,
+      y: 0.41 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 95,
+      driver: null,
+      location: "Bar Area",
+      zone: ZoneId.D,
+      lastUpdated: "22 mins ago",
+    },
+    {
+      id: "D7",
+      x: 0.91 * MAP_WIDTH,
+      y: 0.43 * MAP_HEIGHT,
+      status: BuggyStatus.Charging,
+      battery: 55,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.E,
+      lastUpdated: "1 hour ago",
+    },
+    // Zone E
+    {
+      id: "E1",
+      x: 0.75 * MAP_WIDTH,
+      y: 0.55 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 78,
+      driver: "Lisa K.",
+      location: "Beach Shack",
+      zone: ZoneId.E,
+      lastUpdated: "8 mins ago",
+    },
+    {
+      id: "E2",
+      x: 0.8 * MAP_WIDTH,
+      y: 0.6 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 40,
+      driver: "Tom H.",
+      location: "Sunset Deck",
+      zone: ZoneId.E,
+      lastUpdated: "12 mins ago",
+    },
+    {
+      id: "E3",
+      x: 0.78 * MAP_WIDTH,
+      y: 0.52 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 87,
+      driver: null,
+      location: "Beach Area",
+      zone: ZoneId.E,
+      lastUpdated: "30 mins ago",
+    },
+    {
+      id: "E4",
+      x: 0.82 * MAP_WIDTH,
+      y: 0.58 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 65,
+      driver: "Paul S.",
+      location: "Water Sports",
+      zone: ZoneId.E,
+      lastUpdated: "2 mins ago",
+      assignedRequest: "REQ-005",
+    },
+    {
+      id: "E5",
+      x: 0.95 * MAP_WIDTH,
+      y: 0.4 * MAP_HEIGHT,
+      status: BuggyStatus.Charging,
+      battery: 48,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.E,
+      lastUpdated: "1.5 hours ago",
+    },
+    {
+      id: "E6",
+      x: 0.84 * MAP_WIDTH,
+      y: 0.55 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 72,
+      driver: "Karen M.",
+      location: "Pool Area",
+      zone: ZoneId.E,
+      lastUpdated: "6 mins ago",
+    },
+    {
+      id: "E7",
+      x: 0.79 * MAP_WIDTH,
+      y: 0.62 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 91,
+      driver: null,
+      location: "Recreation Zone",
+      zone: ZoneId.E,
+      lastUpdated: "17 mins ago",
+    },
+    // Zone F
+    {
+      id: "F1",
+      x: 0.7 * MAP_WIDTH,
+      y: 0.15 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 60,
+      driver: "David B.",
+      location: "Banquet Hall",
+      zone: ZoneId.F,
+      lastUpdated: "4 mins ago",
+    },
+    {
+      id: "F2",
+      x: 0.75 * MAP_WIDTH,
+      y: 0.18 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 55,
+      driver: "Nancy L.",
+      location: "Conference Room",
+      zone: ZoneId.F,
+      lastUpdated: "7 mins ago",
+    },
+    {
+      id: "F3",
+      x: 0.72 * MAP_WIDTH,
+      y: 0.2 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 89,
+      driver: null,
+      location: "Event Space",
+      zone: ZoneId.F,
+      lastUpdated: "28 mins ago",
+    },
+    {
+      id: "F4",
+      x: 0.78 * MAP_WIDTH,
+      y: 0.16 * MAP_HEIGHT,
+      status: "En Route" as const,
+      battery: 73,
+      driver: "Steve W.",
+      location: "Ballroom",
+      zone: ZoneId.F,
+      lastUpdated: "1 min ago",
+      assignedRequest: "REQ-006",
+    },
+    {
+      id: "F5",
+      x: 0.89 * MAP_WIDTH,
+      y: 0.45 * MAP_HEIGHT,
+      status: BuggyStatus.Charging,
+      battery: 42,
+      driver: null,
+      location: "Buggy Depot",
+      zone: ZoneId.E,
+      lastUpdated: "2 hours ago",
+    },
+    {
+      id: "F6",
+      x: 0.8 * MAP_WIDTH,
+      y: 0.19 * MAP_HEIGHT,
+      status: BuggyStatus.Active,
+      battery: 68,
+      driver: "Rachel T.",
+      location: "Meeting Room",
+      zone: ZoneId.F,
+      lastUpdated: "5 mins ago",
+    },
+    {
+      id: "F7",
+      x: 0.76 * MAP_WIDTH,
+      y: 0.17 * MAP_HEIGHT,
+      status: BuggyStatus.Idle,
+      battery: 94,
+      driver: null,
+      location: "Exhibition Hall",
+      zone: ZoneId.F,
+      lastUpdated: "19 mins ago",
     },
   ];
 
@@ -883,220 +1373,411 @@ const ZoneScopedMap: React.FC<{ assignedZone: ZoneId | null }> = ({
     const offsetY = -(cy * scale - containerHeight / 2);
 
     setTransform({ scale, x: offsetX, y: offsetY });
-  }, [assignedZone]);
+  }, [assignedZone, selectedZone]);
 
-  // Map interaction handlers
-  const handleZoom = (direction: "in" | "out") => {
-    setTransform((prev) => ({
-      ...prev,
-      scale: direction === "in" ? prev.scale * 1.2 : prev.scale / 1.2,
-    }));
-  };
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - transform.x, y: e.clientY - transform.y });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-    setTransform((prev) => ({
-      ...prev,
-      x: e.clientX - dragStart.x,
-      y: e.clientY - dragStart.y,
-    }));
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    setTransform((prev) => ({
-      ...prev,
-      scale: Math.max(0.1, Math.min(5, prev.scale * delta)),
-    }));
+  // Handle buggy marker click
+  const handleBuggyClick = (buggy: BuggyData) => {
+    setSelectedBuggy(buggy);
+    setIsDrawerOpen(true);
   };
 
   return (
-    <GlassCard className="h-[600px] flex flex-col relative overflow-hidden">
-      {/* Map Header */}
-      <div className="absolute top-0 left-0 right-0 p-4 z-20 flex justify-between items-start pointer-events-none">
-        <div className="pointer-events-auto bg-[#16213e]/90 backdrop-blur-md p-3 rounded-xl border border-white/10 shadow-lg">
-          <h2
-            className="text-base font-manrope font-semibold"
-            style={{ color: THEME.heading }}
-          >
-            Zone {assignedZone} Map
-          </h2>
-          <p
-            className="text-xs font-medium mt-0.5 font-inter"
-            style={{ color: THEME.textDim }}
-          >
-            {getZoneName(assignedZone)}
-          </p>
-        </div>
-
-        <div className="pointer-events-auto flex flex-col gap-2">
-          <div className="bg-[#16213e]/90 backdrop-blur-md rounded-lg border border-white/10 overflow-hidden shadow-lg">
-            <button
-              onClick={() => handleZoom("in")}
-              className="p-2 hover:bg-white/10 transition-colors border-b border-white/10 flex items-center justify-center text-white"
-            >
-              <Plus size={18} />
-            </button>
-            <button
-              onClick={() => handleZoom("out")}
-              className="p-2 hover:bg-white/10 transition-colors flex items-center justify-center text-white"
-            >
-              <Minus size={18} />
-            </button>
-          </div>
-          <button
-            onClick={() => setTransform({ scale: 1, x: 0, y: 0 })}
-            className="p-2 bg-[#16213e]/90 backdrop-blur-md rounded-lg border border-white/10 hover:bg-white/10 text-white shadow-lg"
-            title="Reset View"
-          >
-            <RefreshCw size={18} />
-          </button>
-        </div>
+    <>
+      {/* Zone Tabs - Above map */}
+      <div className="flex justify-center mb-2">
+        <ZoneTabs selected={selectedZone} onSelect={handleZoneSelect} />
       </div>
 
-      {/* Interactive Map Area */}
-      <div
-        className={`relative w-full overflow-hidden bg-[#F5F5F0] select-none ${
-          isDragging ? "cursor-grabbing" : "cursor-grab"
-        }`}
-        style={{ height: "100%" }}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-        onWheel={handleWheel}
-        ref={mapRef}
-      >
-        <div
-          className="origin-top-left relative transition-transform duration-75 ease-out will-change-transform"
-          style={{
-            width: `${MAP_WIDTH}px`,
-            height: `${MAP_HEIGHT}px`,
-            transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-            transformOrigin: "0 0",
-          }}
-        >
-          {/* Base Map Layer */}
-          <img
-            src="/resort-map.png"
-            alt="Resort Map"
-            className="absolute top-0 left-0"
-            style={{ width: `${MAP_WIDTH}px`, height: `${MAP_HEIGHT}px` }}
-            draggable={false}
-            onError={() => {
-              console.warn(
-                "Resort map image not found. Please add resort-map.png to the public folder."
-              );
-            }}
-          />
+      <GlassCard className="h-[800px] flex flex-col relative overflow-hidden group">
+        {/* Map Header Overlay */}
+        <div className="absolute top-0 left-0 right-0 p-4 z-20 flex justify-between items-start pointer-events-none">
+          <div className="pointer-events-auto bg-[#16213e]/90 backdrop-blur-md p-3 rounded-xl border border-white/10 shadow-lg">
+            <h2
+              className="text-base font-manrope font-semibold"
+              style={{ color: THEME.heading }}
+            >
+              Resort Map
+            </h2>
+            <p
+              className="text-xs font-medium mt-0.5 font-inter"
+              style={{ color: THEME.textDim }}
+            >
+              Updated 3 seconds ago
+            </p>
+          </div>
 
-          {/* Interactive Zones Overlay - Highlight assigned zone */}
-          {ZONES.map((zone) => {
-            const leftPercent = parseFloat(zone.left) / 100;
-            const topPercent = parseFloat(zone.top) / 100;
-            const widthPercent = parseFloat(zone.width) / 100;
-            const heightPercent = parseFloat(zone.height) / 100;
-            const isAssignedZone = zone.id === assignedZone;
+          <div className="pointer-events-auto flex flex-col gap-2">
+            <div className="bg-[#16213e]/90 backdrop-blur-md rounded-lg border border-white/10 overflow-hidden shadow-lg">
+              <button
+                onClick={() => handleZoom("in")}
+                className="p-2 hover:bg-white/10 transition-colors border-b border-white/10 flex items-center justify-center text-white"
+              >
+                <Plus size={18} />
+              </button>
+              <button
+                onClick={() => handleZoom("out")}
+                className="p-2 hover:bg-white/10 transition-colors flex items-center justify-center text-white"
+              >
+                <Minus size={18} />
+              </button>
+            </div>
+            <button
+              onClick={() => setTransform({ scale: 1, x: 0, y: 0 })}
+              className="p-2 bg-[#16213e]/90 backdrop-blur-md rounded-lg border border-white/10 hover:bg-white/10 text-white shadow-lg"
+              title="Reset View"
+            >
+              <RefreshCw size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Interactive Map Area */}
+        <div
+          className={`relative w-full overflow-hidden bg-[#F5F5F0] select-none ${
+            isDragging ? "cursor-grabbing" : "cursor-grab"
+          }`}
+          style={{ height: "100%" }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          onWheel={handleWheel}
+          ref={mapRef}
+        >
+          <div
+            className="origin-top-left relative transition-transform duration-75 ease-out will-change-transform"
+            style={{
+              width: `${MAP_WIDTH}px`,
+              height: `${MAP_HEIGHT}px`,
+              transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+              transformOrigin: "0 0",
+            }}
+          >
+            {/* Base Map Layer */}
+            <img
+              src="/resort-map.png"
+              alt="Resort Map"
+              className="absolute top-0 left-0"
+              style={{
+                width: `${MAP_WIDTH}px`,
+                height: `${MAP_HEIGHT}px`,
+              }}
+              draggable={false}
+              onError={() => {
+                console.warn(
+                  "Resort map image not found. Please add resort-map.png to the public folder."
+                );
+              }}
+            />
+
+            {/* Interactive Zones Overlay */}
+            {ZONES.map((zone) => {
+              const leftPercent = parseFloat(zone.left) / 100;
+              const topPercent = parseFloat(zone.top) / 100;
+              const widthPercent = parseFloat(zone.width) / 100;
+              const heightPercent = parseFloat(zone.height) / 100;
+              const isAssignedZone = zone.id === assignedZone;
+
+              return (
+                <div
+                  key={zone.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleZoneSelect(zone.id);
+                  }}
+                  className={`absolute z-10 transition-all duration-300 border-2 border-transparent hover:bg-[#efc07b]/20 hover:border-[#efc07b]/50 rounded-2xl cursor-pointer flex items-center justify-center group/zone
+                                  ${
+                                    selectedZone === zone.id
+                                      ? "bg-[#efc07b]/10 border-[#efc07b]"
+                                      : isAssignedZone
+                                      ? "bg-[#efc07b]/5 border-[#efc07b]/30"
+                                      : ""
+                                  }
+                              `}
+                  style={{
+                    left: `${leftPercent * MAP_WIDTH}px`,
+                    top: `${topPercent * MAP_HEIGHT}px`,
+                    width: `${widthPercent * MAP_WIDTH}px`,
+                    height: `${heightPercent * MAP_HEIGHT}px`,
+                  }}
+                >
+                  <span
+                    className={`px-2 py-1 bg-[#16213e]/90 text-white text-[10px] rounded-md opacity-0 group-hover/zone:opacity-100 transition-opacity pointer-events-none border border-white/10 shadow-xl font-bold tracking-wide transform scale-90 group-hover/zone:scale-100 ${
+                      selectedZone === zone.id || isAssignedZone
+                        ? "opacity-100"
+                        : ""
+                    }`}
+                  >
+                    {zone.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Buggy Markers Overlay */}
+          {BUGGIES.map((buggy) => {
+            const statusColor = getBuggyStatusColor(buggy.status);
+            const isActive = buggy.status === BuggyStatus.Active;
+
+            const screenX = buggy.x * transform.scale + transform.x;
+            const screenY = buggy.y * transform.scale + transform.y;
 
             return (
               <div
-                key={zone.id}
-                className={`absolute z-10 transition-all duration-300 border-2 rounded-2xl ${
-                  isAssignedZone
-                    ? "bg-[#efc07b]/20 border-[#efc07b]"
-                    : "border-transparent opacity-30"
-                }`}
+                key={buggy.id}
+                className="absolute z-30 cursor-pointer pointer-events-auto"
                 style={{
-                  left: `${leftPercent * MAP_WIDTH}px`,
-                  top: `${topPercent * MAP_HEIGHT}px`,
-                  width: `${widthPercent * MAP_WIDTH}px`,
-                  height: `${heightPercent * MAP_HEIGHT}px`,
+                  position: "absolute",
+                  left: `${screenX}px`,
+                  top: `${screenY}px`,
+                  transform: "translate(-50%, -50%)",
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleBuggyClick(buggy);
                 }}
               >
-                {isAssignedZone && (
-                  <span className="px-2 py-1 bg-[#16213e]/90 text-white text-[10px] rounded-md border border-white/10 shadow-xl font-bold tracking-wide absolute top-2 left-2">
-                    {zone.label}
-                  </span>
-                )}
+                <div
+                  className={`relative ${
+                    isActive ? "animate-bounce duration-[3000ms]" : ""
+                  }`}
+                >
+                  <div
+                    className="w-12 h-12 rounded-full border-4 border-white flex items-center justify-center text-white text-base font-bold transition-transform hover:scale-[1.12]"
+                    style={{
+                      backgroundColor: statusColor,
+                      boxShadow: "0 0 8px 4px rgba(255, 255, 255, 0.9)",
+                    }}
+                  >
+                    {buggy.id}
+                  </div>
+                  {isActive && (
+                    <div className="absolute top-6 left-1/2 -translate-x-1/2 w-4 h-1.5 bg-black/30 rounded-full blur-[2px]"></div>
+                  )}
+                </div>
               </div>
             );
           })}
         </div>
 
-        {/* Buggy Markers Overlay */}
-        {BUGGIES.map((buggy) => {
-          const statusColor = getBuggyStatusColor(buggy.status);
-          const isActive = buggy.status === BuggyStatus.Active;
-          const screenX = buggy.x * transform.scale + transform.x;
-          const screenY = buggy.y * transform.scale + transform.y;
-
-          return (
-            <div
-              key={buggy.id}
-              className="absolute z-30 cursor-pointer pointer-events-auto"
-              style={{
-                position: "absolute",
-                left: `${screenX}px`,
-                top: `${screenY}px`,
-                transform: "translate(-50%, -50%)",
-              }}
-            >
+        {/* Zone Indicator */}
+        {assignedZone && (
+          <div className="absolute bottom-4 left-4 z-20 bg-[#16213e]/80 backdrop-blur-md px-3 py-2 rounded-lg border border-white/10">
+            <div className="flex items-center gap-2">
               <div
-                className={`relative ${
-                  isActive ? "animate-bounce duration-[3000ms]" : ""
-                }`}
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: getZoneColor(assignedZone) }}
+              />
+              <span className="text-xs font-semibold text-white">
+                Your Assigned Zone: {assignedZone}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Guide Text */}
+        <div className="absolute bottom-4 right-4 z-20 pointer-events-none opacity-60 hover:opacity-100 transition-opacity">
+          <div className="bg-[#16213e]/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10 flex items-center gap-2">
+            <Move size={12} className="text-white" />
+            <span className="text-[10px] text-white font-semibold font-inter">
+              Scroll to Zoom • Drag to Pan
+            </span>
+          </div>
+        </div>
+      </GlassCard>
+
+      {/* Buggy Details Side Drawer */}
+      {isDrawerOpen && selectedBuggy && (
+        <div
+          className={`
+            fixed top-0 right-0 h-full w-[400px] 
+            bg-white shadow-2xl border-l border-slate-200 
+            transform transition-transform duration-300 ease-in-out z-50
+            ${isDrawerOpen ? "translate-x-0" : "translate-x-full"}
+          `}
+        >
+          <div className="flex flex-col h-full">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+              <div>
+                <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+                  {selectedBuggy.id}
+                </h2>
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1">
+                  Buggy Details
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setSelectedBuggy(null);
+                  setIsDrawerOpen(false);
+                }}
+                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700"
               >
-                <div
-                  className="w-12 h-12 rounded-full border-4 border-white flex items-center justify-center text-white text-base font-bold transition-transform hover:scale-[1.12]"
-                  style={{
-                    backgroundColor: statusColor,
-                    boxShadow: "0 0 8px 4px rgba(255, 255, 255, 0.9)",
-                  }}
-                >
-                  {buggy.id}
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="space-y-8">
+                {/* Status Card */}
+                <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-sm font-semibold text-slate-500">
+                      Current Status
+                    </span>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold bg-white border shadow-sm`}
+                      style={{
+                        color: getBuggyStatusColor(selectedBuggy.status),
+                        borderColor: getBuggyStatusColor(selectedBuggy.status),
+                      }}
+                    >
+                      {selectedBuggy.status}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                        <Battery size={12} /> Battery
+                      </div>
+                      <div className="text-xl font-bold text-slate-800">
+                        {selectedBuggy.battery}%
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                        <Zap size={12} /> Est. Range
+                      </div>
+                      <div className="text-xl font-bold text-slate-800">
+                        {Math.round((selectedBuggy.battery / 100) * 15)} km
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                {isActive && (
-                  <div className="absolute top-6 left-1/2 -translate-x-1/2 w-4 h-1.5 bg-black/30 rounded-full blur-[2px]"></div>
+
+                {/* Location & Zone */}
+                <div>
+                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3">
+                    Location
+                  </h3>
+                  <div className="flex items-center gap-3 p-3 border border-slate-100 rounded-xl hover:bg-slate-50 transition-colors">
+                    <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-500">
+                      <MapPin size={20} />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-slate-800">
+                        {selectedBuggy.location}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Zone {selectedBuggy.zone}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Driver Info */}
+                <div>
+                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3">
+                    Assigned Driver
+                  </h3>
+                  <div className="flex items-center gap-3 p-3 border border-slate-100 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
+                    <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-500">
+                      <User size={20} />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-slate-800">
+                        {selectedBuggy.driver || "No Driver"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {selectedBuggy.driver ? "On Duty" : "Assign a driver"}
+                      </p>
+                    </div>
+                    <ChevronRight size={16} className="text-slate-300" />
+                  </div>
+                </div>
+
+                {/* Assigned Request */}
+                {selectedBuggy.assignedRequest && (
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3">
+                      Assigned Request
+                    </h3>
+                    <div className="p-3 border border-slate-100 rounded-xl bg-blue-50">
+                      <div className="flex items-center gap-2">
+                        <Info size={16} className="text-blue-600" />
+                        <p className="text-sm font-bold text-blue-900">
+                          {selectedBuggy.assignedRequest}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 )}
+
+                {/* Last Updated */}
+                <div>
+                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3">
+                    Last Updated
+                  </h3>
+                  <div className="flex items-center gap-2 p-3 border border-slate-100 rounded-xl">
+                    <Clock size={16} className="text-slate-400" />
+                    <p className="text-sm font-medium text-slate-700">
+                      {selectedBuggy.lastUpdated}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Quick Actions Grid */}
+                <div>
+                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3">
+                    Actions
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
+                      <MoveRight
+                        size={20}
+                        className="text-[#0f3460] group-hover:text-[#efc07b]"
+                      />
+                      <span className="text-xs font-bold">Reassign Zone</span>
+                    </button>
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
+                      <Zap
+                        size={20}
+                        className="text-[#0f3460] group-hover:text-[#efc07b]"
+                      />
+                      <span className="text-xs font-bold">Send to Charge</span>
+                    </button>
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
+                      <Wrench
+                        size={20}
+                        className="text-[#0f3460] group-hover:text-[#efc07b]"
+                      />
+                      <span className="text-xs font-bold">Maintenance</span>
+                    </button>
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
+                      <History
+                        size={20}
+                        className="text-[#0f3460] group-hover:text-[#efc07b]"
+                      />
+                      <span className="text-xs font-bold">View History</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-          );
-        })}
-      </div>
 
-      {/* Zone Indicator */}
-      <div className="absolute bottom-4 left-4 z-20 bg-[#16213e]/80 backdrop-blur-md px-3 py-2 rounded-lg border border-white/10">
-        <div className="flex items-center gap-2">
-          <div
-            className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: getZoneColor(assignedZone) }}
-          />
-          <span className="text-xs font-semibold text-white">
-            Your Assigned Zone
-          </span>
+            {/* Footer Actions */}
+            <div className="p-6 border-t border-slate-100 bg-slate-50">
+              <button className="w-full py-3 bg-[#0f3460] text-white font-bold rounded-xl hover:bg-[#1a1a2e] transition-colors shadow-lg shadow-blue-900/20">
+                Open Full Profile
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-
-      {/* Guide Text */}
-      <div className="absolute bottom-4 right-4 z-20 pointer-events-none opacity-60 hover:opacity-100 transition-opacity">
-        <div className="bg-[#16213e]/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10 flex items-center gap-2">
-          <Move size={12} className="text-white" />
-          <span className="text-[10px] text-white font-semibold font-inter">
-            Scroll to Zoom • Drag to Pan
-          </span>
-        </div>
-      </div>
-    </GlassCard>
+      )}
+    </>
   );
 };
 
@@ -1322,9 +2003,9 @@ export const SupervisorDashboard: React.FC = () => {
 
         {/* 2. Main Layout: Map + Sidebar */}
         <div className="grid grid-cols-12 gap-6">
-          {/* Left: Zone Map (9 columns) */}
+          {/* Left: Full Interactive Map (9 columns) */}
           <div className="col-span-12 lg:col-span-9">
-            <ZoneScopedMap assignedZone={supervisorAssignedZone} />
+            <FullInteractiveMap assignedZone={supervisorAssignedZone} />
           </div>
 
           {/* Right: Sidebar Cards (3 columns) */}
