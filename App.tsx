@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   LayoutDashboard,
   Car,
@@ -9,6 +9,9 @@ import {
   Search,
   Settings,
   ChevronDown,
+  Map,
+  Home,
+  MessageCircle,
 } from "lucide-react";
 import { Dashboard } from "./components/Dashboard";
 import { Buggies } from "./components/Buggies";
@@ -16,6 +19,16 @@ import { Drivers } from "./components/Drivers";
 import { Staff } from "./components/Staff";
 import { Requests } from "./components/Requests";
 import { NotificationsPanel } from "./components/NotificationsPanel";
+import { RoleSwitchDrawer } from "./components/RoleSwitchDrawer";
+import { DriverDashboard } from "./components/DriverDashboard";
+import { DriverMap } from "./components/DriverMap";
+import { DriverBuggy } from "./components/DriverBuggy";
+import { DriverChat } from "./components/DriverChat";
+import { DriverNotifications } from "./components/DriverNotifications";
+import { MaintenanceDashboard } from "./components/MaintenanceDashboard";
+import { SupervisorDashboard } from "./components/SupervisorDashboard";
+import { AdminDashboard } from "./components/AdminDashboard";
+import { RoleProvider, useRole } from "./contexts/RoleContext";
 import {
   Notification,
   NotificationType,
@@ -24,13 +37,23 @@ import {
   RequestRaisedBy,
 } from "./types";
 
-// Define the navigation tabs
-const NAV_TABS = [
+// Define the navigation tabs for Operations
+const OPS_NAV_TABS = [
   { name: "Dashboard", icon: LayoutDashboard },
+  { name: "Map", icon: Map },
   { name: "Buggies", icon: Car },
   { name: "Drivers", icon: Users },
   { name: "Staff", icon: Briefcase },
   { name: "Requests", icon: FileText },
+];
+
+// Define the navigation tabs for Driver
+const DRIVER_NAV_TABS = [
+  { name: "Dashboard", icon: Home },
+  { name: "Buggy", icon: Car },
+  { name: "Map", icon: Map },
+  { name: "Chat", icon: MessageCircle },
+  { name: "Notifications", icon: Bell },
 ];
 
 // Helper function to format timestamps
@@ -253,12 +276,41 @@ const createMockNotifications = (): Notification[] => {
   return notifications;
 };
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
+  const [isRoleDrawerOpen, setIsRoleDrawerOpen] = useState(false);
+  const { activeRole } = useRole();
   const [notifications, setNotifications] = useState<Notification[]>(
     createMockNotifications()
   );
+
+  // Listen for custom event to switch to Map tab
+  useEffect(() => {
+    const handleSwitchToMapTab = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      // Switch if from DriverMapPreview or DriverQuickActions
+      if (
+        customEvent.detail?.source === "DriverMapPreview" ||
+        customEvent.detail?.source === "DriverQuickActions"
+      ) {
+        console.log("Switching to Map tab via custom event");
+        setActiveTab("Map");
+
+        // If there's a pending directions request, ensure it's processed
+        // The Map component will pick it up when it mounts
+        if ((window as any).__pendingDriverDirections) {
+          console.log(
+            "Pending directions found, Map component will process it"
+          );
+        }
+      }
+    };
+    window.addEventListener("switchToMapTab", handleSwitchToMapTab);
+    return () => {
+      window.removeEventListener("switchToMapTab", handleSwitchToMapTab);
+    };
+  }, []);
 
   // Calculate unread count
   const unreadCount = useMemo(() => {
@@ -286,13 +338,26 @@ const App: React.FC = () => {
     // TODO: Implement map navigation with zone highlight
   };
 
+  const isDriver = activeRole === "driver";
+  const navTabs = isDriver ? DRIVER_NAV_TABS : OPS_NAV_TABS;
+
   return (
     <div className="flex flex-col min-h-screen w-full bg-slate-50 font-inter text-slate-900">
       {/* Top App Bar */}
-      <header className="flex-none h-16 px-6 flex items-center justify-between border-b border-slate-200 bg-white/90 backdrop-blur-md sticky top-0 z-50">
+      <header
+        className={`flex-none h-16 px-6 flex items-center justify-between border-b sticky top-0 z-50 ${
+          isDriver
+            ? "bg-slate-50/95 backdrop-blur-sm border-slate-100"
+            : "bg-white/90 backdrop-blur-md border-slate-200"
+        }`}
+      >
         {/* Left: Logo */}
         <div className="flex items-center gap-3 w-64">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0f3460] to-[#1a1a2e] flex items-center justify-center shadow-lg border border-white/10">
+          <div
+            className={`w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0f3460] to-[#1a1a2e] flex items-center justify-center border border-white/10 ${
+              isDriver ? "shadow-md" : "shadow-lg"
+            }`}
+          >
             <div className="w-4 h-4 rounded-full border-2 border-[#efc07b]" />
           </div>
           <div>
@@ -300,45 +365,84 @@ const App: React.FC = () => {
               Catch The Buggy
             </h1>
             <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-              Resort Ops
+              {isDriver ? "Driver" : "Resort Ops"}
             </p>
           </div>
         </div>
 
         {/* Center: Main Nav */}
-        <nav className="flex items-center gap-1 bg-slate-100 p-1 rounded-full border border-slate-200">
-          {NAV_TABS.map((tab) => {
+        <nav
+          className={`flex items-center gap-1 p-1 rounded-full border ${
+            isDriver
+              ? "bg-slate-50 border-slate-200"
+              : "bg-slate-100 border-slate-200"
+          }`}
+        >
+          {navTabs.map((tab) => {
             const isActive = activeTab === tab.name;
             const Icon = tab.icon;
             return (
               <button
                 key={tab.name}
-                onClick={() => setActiveTab(tab.name)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  console.log(
+                    "Tab clicked:",
+                    tab.name,
+                    "Current activeTab:",
+                    activeTab
+                  );
+                  setActiveTab((prev) => {
+                    console.log(
+                      "setActiveTab called, prev:",
+                      prev,
+                      "new:",
+                      tab.name
+                    );
+                    return tab.name;
+                  });
+                }}
                 className={`
                   flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300
                   ${
                     isActive
-                      ? "bg-white text-[#0f3460] shadow-sm ring-1 ring-slate-200"
+                      ? isDriver
+                        ? "bg-slate-100 text-[#0f3460] shadow-sm"
+                        : "bg-white text-[#0f3460] shadow-sm ring-1 ring-slate-200"
                       : "text-slate-500 hover:text-slate-900 hover:bg-white/50"
                   }
                 `}
               >
-                <Icon size={16} className={isActive ? "text-[#efc07b]" : ""} />
+                <Icon
+                  size={16}
+                  className={
+                    isActive
+                      ? isDriver
+                        ? "text-[#0f3460]"
+                        : "text-[#efc07b]"
+                      : ""
+                  }
+                />
                 {tab.name}
               </button>
             );
           })}
 
-          {/* Notifications Badge (Separate from tabs) */}
-          <button
-            onClick={() => setIsNotificationPanelOpen(!isNotificationPanelOpen)}
-            className="relative p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white ml-2 transition-colors"
-          >
-            <Bell size={18} />
-            {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            )}
-          </button>
+          {/* Notifications Badge - Only show for non-driver (driver has Notifications tab) */}
+          {!isDriver && (
+            <button
+              onClick={() =>
+                setIsNotificationPanelOpen(!isNotificationPanelOpen)
+              }
+              className="relative p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white ml-2 transition-colors"
+            >
+              <Bell size={18} />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              )}
+            </button>
+          )}
         </nav>
 
         {/* Right: User & Meta */}
@@ -353,32 +457,81 @@ const App: React.FC = () => {
           <div className="h-8 w-px bg-slate-200 mx-1" />
 
           <div className="flex items-center gap-3">
-            <button className="p-2 text-slate-400 hover:text-slate-700 transition-colors">
-              <Search size={18} />
-            </button>
-            <div className="flex items-center gap-2 cursor-pointer hover:bg-slate-100 p-1 rounded-lg transition-colors">
+            {!isDriver && (
+              <button className="p-2 text-slate-400 hover:text-slate-700 transition-colors">
+                <Search size={18} />
+              </button>
+            )}
+            <button
+              onClick={() => setIsRoleDrawerOpen(true)}
+              className="flex items-center gap-2 cursor-pointer hover:bg-slate-100 p-1 rounded-lg transition-colors"
+            >
               <img
                 src="https://picsum.photos/40/40"
                 alt="User"
                 className="w-8 h-8 rounded-lg object-cover border border-slate-200 shadow-sm"
               />
               <ChevronDown size={14} className="text-slate-400" />
-            </div>
+            </button>
           </div>
         </div>
       </header>
 
       {/* Main Content Area - Flows naturally with the page */}
       <main className="w-full max-w-[1600px] mx-auto">
-        {activeTab === "Dashboard" && <Dashboard />}
-        {activeTab === "Buggies" && <Buggies />}
-        {activeTab === "Drivers" && <Drivers />}
-        {activeTab === "Staff" && <Staff />}
-        {activeTab === "Requests" && <Requests />}
+        {isDriver ? (
+          /* Driver-specific routing */
+          <>
+            {activeTab === "Dashboard" && <DriverDashboard />}
+            {activeTab === "Buggy" && <DriverBuggy />}
+            {activeTab === "Map" && <DriverMap />}
+            {activeTab === "Chat" && <DriverChat />}
+            {activeTab === "Notifications" && <DriverNotifications />}
+          </>
+        ) : (
+          /* Operations routing */
+          <>
+            {activeTab === "Dashboard" && (
+              <>
+                {activeRole === "operations_manager" && <Dashboard />}
+                {activeRole === "maintenance_staff" && <MaintenanceDashboard />}
+                {activeRole === "zone_supervisor" && <SupervisorDashboard />}
+                {activeRole === "admin" && <AdminDashboard />}
+                {![
+                  "operations_manager",
+                  "maintenance_staff",
+                  "zone_supervisor",
+                  "admin",
+                ].includes(activeRole) && (
+                  <div className="w-full px-6 py-6">
+                    <div className="max-w-4xl mx-auto text-center py-20">
+                      <p className="text-slate-500">
+                        No dashboard available for current role
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+            {activeTab === "Map" && (
+              <div className="w-full px-6 py-6">
+                <div className="max-w-4xl mx-auto text-center py-20">
+                  <p className="text-slate-500">
+                    Map view available for drivers only
+                  </p>
+                </div>
+              </div>
+            )}
+            {activeTab === "Buggies" && <Buggies />}
+            {activeTab === "Drivers" && <Drivers />}
+            {activeTab === "Staff" && <Staff />}
+            {activeTab === "Requests" && <Requests />}
+          </>
+        )}
       </main>
 
-      {/* Notification Panel */}
-      {isNotificationPanelOpen && (
+      {/* Notification Panel - Only for non-driver roles */}
+      {!isDriver && isNotificationPanelOpen && (
         <NotificationsPanel
           notifications={notifications}
           onClose={() => setIsNotificationPanelOpen(false)}
@@ -387,7 +540,21 @@ const App: React.FC = () => {
           onViewOnMap={handleViewOnMap}
         />
       )}
+
+      {/* Role Switch Drawer */}
+      <RoleSwitchDrawer
+        isOpen={isRoleDrawerOpen}
+        onClose={() => setIsRoleDrawerOpen(false)}
+      />
     </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <RoleProvider>
+      <AppContent />
+    </RoleProvider>
   );
 };
 
