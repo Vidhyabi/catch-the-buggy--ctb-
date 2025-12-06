@@ -20,10 +20,10 @@ export const DriverBuggyQuickActions: React.FC<
 }) => {
   return (
     <>
-      {/* Persistent Fixed Drawer - Always Open */}
+      {/* Quick Actions Panel - Within Page Layout */}
       <div
         className={`
-          fixed top-16 right-0 h-[calc(100vh-4rem)] w-[380px] 
+          w-full h-full
           bg-white shadow-2xl border-l border-slate-200 
           z-40
         `}
@@ -150,4 +150,3 @@ export const DriverBuggyQuickActions: React.FC<
     </>
   );
 };
-
