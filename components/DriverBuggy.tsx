@@ -76,8 +76,8 @@ export const DriverBuggy: React.FC = () => {
         }
       `}</style>
       <div
-        className="w-full h-screen flex overflow-hidden"
-        style={{ height: "100vh" }}
+        className="w-full h-screen flex items-start overflow-hidden"
+        style={{ height: "100vh", overflow: "hidden" }}
       >
         {/* LEFT: Buggy Hero Image Section */}
         <div
@@ -85,7 +85,7 @@ export const DriverBuggy: React.FC = () => {
           style={{
             height: "calc(100vh - 4rem)",
             marginTop: "4rem",
-            padding: "24px",
+            padding: "12px 24px 24px 24px",
           }}
         >
           {/* Hero Image */}
@@ -271,6 +271,11 @@ export const DriverBuggy: React.FC = () => {
             width: "380px",
             height: "calc(100vh - 4rem)",
             marginTop: "4rem",
+            padding: "0",
+            marginLeft: "0",
+            marginRight: "0",
+            marginBottom: "0",
+            overflow: "hidden",
           }}
         >
           <DriverBuggyQuickActions
