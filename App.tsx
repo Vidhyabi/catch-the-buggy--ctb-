@@ -359,7 +359,14 @@ const AppContent: React.FC = () => {
   };
 
   const isDriver = activeRole === "driver";
-  const navTabs = isDriver ? DRIVER_NAV_TABS : OPS_NAV_TABS;
+  const isSupervisor = activeRole === "zone_supervisor";
+
+  // Filter nav tabs based on role
+  const navTabs = isDriver
+    ? DRIVER_NAV_TABS
+    : isSupervisor
+      ? OPS_NAV_TABS.filter(tab => tab.name !== "Map" && tab.name !== "Staff")
+      : OPS_NAV_TABS;
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-slate-50 font-inter text-slate-900">
@@ -448,6 +455,31 @@ const AppContent: React.FC = () => {
               </button>
             );
           })}
+
+          {/* Chat Tab - Only for Zone Supervisors */}
+          {!isDriver && activeRole === "zone_supervisor" && (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setActiveTab("Chat");
+              }}
+              className={`
+                flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300
+                ${
+                  activeTab === "Chat"
+                    ? "bg-white text-[#0f3460] shadow-sm ring-1 ring-slate-200"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-white/50"
+                }
+              `}
+            >
+              <MessageCircle
+                size={16}
+                className={activeTab === "Chat" ? "text-[#efc07b]" : ""}
+              />
+              Chat
+            </button>
+          )}
 
           {/* Notifications Badge - Only show for non-driver (driver has Notifications tab) */}
           {!isDriver && (
@@ -561,6 +593,15 @@ const AppContent: React.FC = () => {
             {activeTab === "Drivers" && <Drivers />}
             {activeTab === "Staff" && <Staff />}
             {activeTab === "Requests" && <Requests />}
+            {activeTab === "Chat" && activeRole === "zone_supervisor" && (
+              <div className="w-full px-6 py-6">
+                <div className="max-w-4xl mx-auto text-center py-20">
+                  <p className="text-slate-500">
+                    Supervisor Chat - Coming Soon
+                  </p>
+                </div>
+              </div>
+            )}
           </>
         )}
       </main>

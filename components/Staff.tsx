@@ -2,8 +2,6 @@ import React, { useState, useMemo } from "react";
 import {
   Search,
   Filter,
-  User,
-  MoreVertical,
   CheckSquare,
   Square,
   X,
@@ -16,6 +14,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { StaffStatus, StaffRole, StaffMember, ZoneId } from "../types";
+import { useRole } from "../contexts/RoleContext";
+import { filterStaffByZone } from "../utils/zoneFilters";
 
 // --- MOCK DATA ---
 
@@ -363,11 +363,20 @@ const STATUS_PRIORITY: Record<StaffStatus, number> = {
 // --- COMPONENTS ---
 
 export const Staff: React.FC = () => {
+  const { activeRole, supervisorAssignedZone } = useRole();
   const [activeTab, setActiveTab] = useState<StaffRole>(StaffRole.Supervisor);
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+
+  // Apply zone filtering for supervisors
+  const baseStaff = useMemo(() => {
+    if (activeRole === "zone_supervisor" && supervisorAssignedZone) {
+      return filterStaffByZone(MOCK_STAFF, supervisorAssignedZone);
+    }
+    return MOCK_STAFF;
+  }, [activeRole, supervisorAssignedZone]);
 
   // --- FILTERS LOGIC ---
   const toggleFilter = (filter: string) => {
@@ -380,8 +389,8 @@ export const Staff: React.FC = () => {
 
   // Get staff by role
   const staffByRole = useMemo(() => {
-    return MOCK_STAFF.filter((staff) => staff.role === activeTab);
-  }, [activeTab]);
+    return baseStaff.filter((staff) => staff.role === activeTab);
+  }, [baseStaff, activeTab]);
 
   // Filter staff
   const filteredStaff = useMemo(() => {

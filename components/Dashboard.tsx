@@ -1074,7 +1074,7 @@ export const Dashboard: React.FC = () => {
                     height: `${MAP_HEIGHT}px`,
                   }}
                   draggable={false}
-                  onError={(e) => {
+                  onError={() => {
                     // Fallback if image not found
                     console.warn(
                       "Resort map image not found. Please add resort-map.png to the public folder."

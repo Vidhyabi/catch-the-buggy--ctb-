@@ -4,7 +4,6 @@ import {
   Filter,
   MapPin,
   User,
-  MoreVertical,
   X,
   ChevronRight,
   Car,
@@ -15,14 +14,10 @@ import {
   Loader2,
   Star,
   Crown,
-  UserCheck,
   Wrench,
   Shield,
   Edit,
-  Trash2,
   ChevronDown,
-  CheckSquare,
-  Square,
 } from "lucide-react";
 import {
   ZoneId,
@@ -31,6 +26,8 @@ import {
   RequestRaisedBy,
   Request,
 } from "../types";
+import { useRole } from "../contexts/RoleContext";
+import { filterRequestsByZone } from "../utils/zoneFilters";
 
 // --- MOCK DATA ---
 
@@ -724,6 +721,7 @@ const getStatusIcon = (status: RequestStatus) => {
 // --- COMPONENT ---
 
 export const Requests: React.FC = () => {
+  const { activeRole, supervisorAssignedZone } = useRole();
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
     status: [],
     priority: [],
@@ -734,6 +732,14 @@ export const Requests: React.FC = () => {
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const zoneDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Apply zone filtering for supervisors
+  const baseRequests = useMemo(() => {
+    if (activeRole === "zone_supervisor" && supervisorAssignedZone) {
+      return filterRequestsByZone(MOCK_REQUESTS, supervisorAssignedZone);
+    }
+    return MOCK_REQUESTS;
+  }, [activeRole, supervisorAssignedZone]);
 
   // Close zone dropdown when clicking outside
   useEffect(() => {
@@ -768,7 +774,7 @@ export const Requests: React.FC = () => {
 
   // Filter and group requests
   const { filteredRequests, groupedRequests } = useMemo(() => {
-    let filtered = MOCK_REQUESTS.filter((request) => {
+    let filtered = baseRequests.filter((request) => {
       // Search filter
       const matchesSearch =
         request.requestNumber
@@ -835,7 +841,7 @@ export const Requests: React.FC = () => {
     });
 
     return { filteredRequests: filtered, groupedRequests: grouped };
-  }, [activeFilters, searchQuery]);
+  }, [baseRequests, activeFilters, searchQuery, selectedZone]);
 
   const handleRequestClick = (request: Request) => {
     setSelectedRequest(request);
@@ -1203,8 +1209,6 @@ export const Requests: React.FC = () => {
                   {requests.map((request) => {
                     const RequestIcon = getRequestIcon(request.raisedBy);
                     const iconColor = getIconColor(request.raisedBy);
-                    const statusColor = getStatusColor(request.status);
-                    const StatusIcon = getStatusIcon(request.status);
 
                     return (
                       <div
@@ -1583,7 +1587,7 @@ export const Requests: React.FC = () => {
                 <select
                   className="w-full px-4 py-2 rounded-2xl border border-slate-200 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#efc07b] font-inter"
                   value={selectedRequest.assignedBuggy || ""}
-                  onChange={(e) => {
+                  onChange={() => {
                     // Handle buggy change
                   }}
                 >

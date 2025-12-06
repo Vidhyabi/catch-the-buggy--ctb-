@@ -3,7 +3,6 @@ import {
   Search,
   Filter,
   User,
-  MoreVertical,
   CheckSquare,
   Square,
   X,
@@ -20,9 +19,10 @@ import {
   Trash2,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { ZoneId, DriverStatus, Driver } from "../types";
+import { useRole } from "../contexts/RoleContext";
+import { filterDriversByZone } from "../utils/zoneFilters";
 
 // --- MOCK DATA ---
 
@@ -894,6 +894,7 @@ const ZONES = [
 // --- COMPONENTS ---
 
 export const Drivers: React.FC = () => {
+  const { activeRole, supervisorAssignedZone } = useRole();
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [selectedZone, setSelectedZone] = useState<string>("All Zones");
   const [isZoneDropdownOpen, setIsZoneDropdownOpen] = useState(false);
@@ -902,6 +903,14 @@ export const Drivers: React.FC = () => {
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [collapsedZones, setCollapsedZones] = useState<Set<string>>(new Set());
   const zoneDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Apply zone filtering for supervisors
+  const baseDrivers = useMemo(() => {
+    if (activeRole === "zone_supervisor" && supervisorAssignedZone) {
+      return filterDriversByZone(MOCK_DRIVERS, supervisorAssignedZone);
+    }
+    return MOCK_DRIVERS;
+  }, [activeRole, supervisorAssignedZone]);
 
   // Close zone dropdown when clicking outside
   useEffect(() => {
@@ -933,7 +942,7 @@ export const Drivers: React.FC = () => {
   };
 
   const filteredDrivers = useMemo(() => {
-    return MOCK_DRIVERS.filter((driver) => {
+    return baseDrivers.filter((driver) => {
       // 1. Search Filter
       const matchesSearch =
         driver.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -993,7 +1002,7 @@ export const Drivers: React.FC = () => {
 
       return matches;
     });
-  }, [activeFilters, searchQuery, selectedZone]);
+  }, [baseDrivers, activeFilters, searchQuery, selectedZone]);
 
   // Group by Zone
   const groupedDrivers = useMemo(() => {
@@ -1235,7 +1244,7 @@ export const Drivers: React.FC = () => {
                       <div className="col-span-2">Trips Today</div>
                       <div className="col-span-2">Last Active</div>
                     </div>
-                    {drivers.map((driver, idx) => {
+                    {drivers.map((driver) => {
                       const isSelected = selectedIds.includes(driver.id);
                       const statusColor = getStatusColor(driver.status);
 

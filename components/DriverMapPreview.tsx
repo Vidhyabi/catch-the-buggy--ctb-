@@ -1,5 +1,5 @@
 import React from "react";
-import { MapPin, ArrowRight, ExternalLink } from "lucide-react";
+import { MapPin,  ExternalLink } from "lucide-react";
 
 interface DriverMapPreviewProps {
   driverPosition: { x: number; y: number };
@@ -7,8 +7,7 @@ interface DriverMapPreviewProps {
   onOpenFullMap: () => void;
 }
 
-const MAP_WIDTH = 3240;
-const MAP_HEIGHT = 2070;
+
 const PREVIEW_SCALE = 0.15; // Scale down for preview
 
 export const DriverMapPreview: React.FC<DriverMapPreviewProps> = ({
