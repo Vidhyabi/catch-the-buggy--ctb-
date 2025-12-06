@@ -15,9 +15,9 @@ export const HERO_IMAGE_STANDARDS = {
   REDUCED_HEIGHT: "70vh",
   // Aspect ratio
   ASPECT_RATIO: "16/9",
-  // Image paths
+  // Image paths (served from public folder)
   IMAGE_PATH: "/electric-buggy-6-seater.png",
-  FALLBACK_IMAGE_PATH: "/images/buggies/electric-buggy-6-seater.png",
+  FALLBACK_IMAGE_PATH: "/electric-buggy-6-seater.png",
 } as const;
 
 // Glass Card Overlay Styles (Standardized)

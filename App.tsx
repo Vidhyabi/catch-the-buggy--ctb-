@@ -25,6 +25,7 @@ import { DriverMap } from "./components/DriverMap";
 import { DriverBuggy } from "./components/DriverBuggy";
 import { DriverChat } from "./components/DriverChat";
 import { DriverNotifications } from "./components/DriverNotifications";
+import { DriverNotificationPanel } from "./components/DriverNotificationPanel";
 import { MaintenanceDashboard } from "./components/MaintenanceDashboard";
 import { SupervisorDashboard } from "./components/SupervisorDashboard";
 import { AdminDashboard } from "./components/AdminDashboard";
@@ -53,7 +54,6 @@ const DRIVER_NAV_TABS = [
   { name: "Buggy", icon: Car },
   { name: "Map", icon: Map },
   { name: "Chat", icon: MessageCircle },
-  { name: "Notifications", icon: Bell },
 ];
 
 // Helper function to format timestamps
@@ -279,6 +279,7 @@ const createMockNotifications = (): Notification[] => {
 const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
+  const [isDriverNotificationPanelOpen, setIsDriverNotificationPanelOpen] = useState(false);
   const [isRoleDrawerOpen, setIsRoleDrawerOpen] = useState(false);
   const { activeRole } = useRole();
   const [notifications, setNotifications] = useState<Notification[]>(
@@ -336,6 +337,25 @@ const AppContent: React.FC = () => {
     setActiveTab("Dashboard");
     setIsNotificationPanelOpen(false);
     // TODO: Implement map navigation with zone highlight
+  };
+
+  // Handle driver notification click
+  const handleDriverNotificationClick = (notification: Notification) => {
+    // Categorize and navigate
+    const message = notification.message.toLowerCase();
+
+    if (notification.type === NotificationType.Supervisor || message.includes("message") || message.includes("instruction")) {
+      setActiveTab("Chat");
+    } else if (notification.type === NotificationType.Maintenance || message.includes("buggy") || message.includes("battery")) {
+      setActiveTab("Buggy");
+    } else if (message.includes("task") || message.includes("assigned") || message.includes("pickup")) {
+      setActiveTab("Dashboard");
+    } else {
+      setActiveTab("Dashboard"); // Default
+    }
+
+    handleMarkAsRead(notification.id);
+    setIsDriverNotificationPanelOpen(false);
   };
 
   const isDriver = activeRole === "driver";
@@ -443,6 +463,21 @@ const AppContent: React.FC = () => {
               )}
             </button>
           )}
+
+          {/* Notifications Badge - Driver version */}
+          {isDriver && (
+            <button
+              onClick={() =>
+                setIsDriverNotificationPanelOpen(!isDriverNotificationPanelOpen)
+              }
+              className="relative p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 ml-2 transition-colors"
+            >
+              <Bell size={18} />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              )}
+            </button>
+          )}
         </nav>
 
         {/* Right: User & Meta */}
@@ -538,6 +573,15 @@ const AppContent: React.FC = () => {
           onMarkAsRead={handleMarkAsRead}
           onAssignBuggy={handleAssignBuggy}
           onViewOnMap={handleViewOnMap}
+        />
+      )}
+
+      {/* Driver Notification Panel - Only for driver role */}
+      {isDriver && isDriverNotificationPanelOpen && (
+        <DriverNotificationPanel
+          onClose={() => setIsDriverNotificationPanelOpen(false)}
+          onMarkAsRead={handleMarkAsRead}
+          onNotificationClick={handleDriverNotificationClick}
         />
       )}
 

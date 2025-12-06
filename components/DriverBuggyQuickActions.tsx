@@ -25,16 +25,12 @@ export const DriverBuggyQuickActions: React.FC<
         className={`
           w-full h-full
           bg-white shadow-2xl border-l border-slate-200 
-          z-40 overflow-hidden
+          z-40
         `}
-        style={{ paddingTop: 0 }}
       >
-        <div className="flex flex-col h-full overflow-hidden">
+        <div className="flex flex-col h-full">
           {/* Header - No Close Button */}
-          <div
-            className="flex items-center justify-between px-4 pt-1 pb-0 border-b border-slate-100"
-            style={{ marginBottom: 0, paddingBottom: 0 }}
-          >
+          <div className="flex items-center justify-between p-4 border-b border-slate-100">
             <div>
               <h2 className="text-lg font-manrope font-bold text-[#0f3460]">
                 Quick Actions
@@ -46,14 +42,11 @@ export const DriverBuggyQuickActions: React.FC<
           </div>
 
           {/* Content - No Scrolling */}
-          <div
-            className="flex-1 overflow-hidden px-4 pt-0 pb-4 space-y-2"
-            style={{ marginTop: 0, paddingTop: 0 }}
-          >
+          <div className="flex-1 overflow-y-visible p-4 space-y-3">
             {/* Report Battery Issue */}
             {onReportBattery && (
               <div>
-                <h3 className="text-xs font-bold text-[#0f3460] uppercase tracking-wider mb-1">
+                <h3 className="text-xs font-bold text-[#0f3460] uppercase tracking-wider mb-1.5">
                   Battery
                 </h3>
                 <button
@@ -73,7 +66,7 @@ export const DriverBuggyQuickActions: React.FC<
             {/* Request Maintenance */}
             {onRequestMaintenance && (
               <div>
-                <h3 className="text-xs font-bold text-[#0f3460] uppercase tracking-wider mb-1">
+                <h3 className="text-xs font-bold text-[#0f3460] uppercase tracking-wider mb-1.5">
                   Maintenance
                 </h3>
                 <button
@@ -93,7 +86,7 @@ export const DriverBuggyQuickActions: React.FC<
             {/* Report Issue */}
             {onReportIssue && (
               <div>
-                <h3 className="text-xs font-bold text-[#0f3460] uppercase tracking-wider mb-1">
+                <h3 className="text-xs font-bold text-[#0f3460] uppercase tracking-wider mb-1.5">
                   Issues
                 </h3>
                 <button
@@ -115,7 +108,7 @@ export const DriverBuggyQuickActions: React.FC<
               <h3 className="text-xs font-bold text-[#0f3460] uppercase tracking-wider mb-1.5">
                 Mark Buggy Status
               </h3>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <button
                   onClick={() => onBuggyStatusChange("Charging")}
                   className="w-full flex items-center gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition-colors"

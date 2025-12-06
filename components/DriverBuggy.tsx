@@ -76,16 +76,15 @@ export const DriverBuggy: React.FC = () => {
         }
       `}</style>
       <div
-        className="w-full h-screen flex items-start overflow-hidden"
-        style={{ height: "100vh", overflow: "hidden" }}
+        className="w-full h-screen flex overflow-hidden"
+        style={{ height: "100vh" }}
       >
         {/* LEFT: Buggy Hero Image Section */}
         <div
           className="relative flex-1 overflow-hidden"
           style={{
-            height: "calc(100vh - 4rem)",
-            marginTop: "4rem",
-            padding: "12px 24px 24px 24px",
+            height: "100vh",
+            padding: "24px",
           }}
         >
           {/* Hero Image */}
@@ -101,30 +100,23 @@ export const DriverBuggy: React.FC = () => {
               objectPosition: "center",
             }}
             onError={(e) => {
-              // Try the preferred path
+              // Image should be in public folder at /electric-buggy-6-seater.png
               const target = e.target as HTMLImageElement;
-              if (
-                target.src.includes(HERO_IMAGE_STANDARDS.IMAGE_PATH) &&
-                !target.src.includes("/images/")
-              ) {
-                target.src = HERO_IMAGE_STANDARDS.FALLBACK_IMAGE_PATH;
-              } else {
-                console.error(
-                  "Image not found. Please place the image at: public/electric-buggy-6-seater.png or public/images/buggies/electric-buggy-6-seater.png"
-                );
-                target.style.display = "none";
-                const parent = target.parentElement;
-                if (parent) {
-                  parent.innerHTML = `
-                  <div class="w-full h-full flex items-center justify-center bg-slate-100">
+              console.error(
+                "Buggy image not found. Please ensure the image is at: public/electric-buggy-6-seater.png"
+              );
+              target.style.display = "none";
+              const parent = target.parentElement;
+              if (parent) {
+                parent.innerHTML = `
+                  <div class="w-full h-full flex items-center justify-center bg-slate-100 rounded-2xl">
                     <div class="text-center p-8">
                       <p class="text-slate-500 text-sm mb-2">Image not found</p>
-                      <p class="text-slate-400 text-xs">Please place the image at:</p>
+                      <p class="text-slate-400 text-xs">Please ensure the image is at:</p>
                       <p class="text-slate-600 text-xs font-mono mt-1">public/electric-buggy-6-seater.png</p>
                     </div>
                   </div>
                 `;
-                }
               }
             }}
           />
@@ -269,13 +261,7 @@ export const DriverBuggy: React.FC = () => {
           className="flex-shrink-0 overflow-hidden"
           style={{
             width: "380px",
-            height: "calc(100vh - 4rem)",
-            marginTop: "4rem",
-            padding: "0",
-            marginLeft: "0",
-            marginRight: "0",
-            marginBottom: "0",
-            overflow: "hidden",
+            height: "100vh",
           }}
         >
           <DriverBuggyQuickActions

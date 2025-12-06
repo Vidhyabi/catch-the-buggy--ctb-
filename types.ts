@@ -190,4 +190,6 @@ export interface Notification {
   displayTime: string; // Formatted: "just now", "3 min ago", "Today", "Yesterday"
   isRead: boolean;
   relatedRequestId?: string;
+  driverId?: string; // Driver this notification is assigned to
+  assignedBuggyId?: string; // Buggy this notification relates to
 }
