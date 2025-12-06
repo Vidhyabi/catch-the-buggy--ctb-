@@ -25,6 +25,7 @@ import {
   Clock,
   History,
   MoveRight,
+  Phone,
 } from "lucide-react";
 import { useRole } from "../contexts/RoleContext";
 import { GlassCard } from "./GlassCard";
@@ -318,31 +319,70 @@ const getZoneBuggyFleetStats = (zone: ZoneId | null) => {
   };
 };
 
-// Zone Header Card Component
-const ZoneHeaderCard: React.FC<{
+// Mock Supervisor Data
+const MOCK_SUPERVISOR = {
+  name: "Sarah Martinez",
+  avatar: "https://i.pravatar.cc/150?img=2",
+  phoneNumber: "+1-555-0102",
+  shiftStartTime: "08:00 AM",
+  status: "Active",
+};
+
+// Supervisor Details Card Component
+const SupervisorDetailsCard: React.FC<{
   zone: ZoneId | null;
+}> = ({ zone }) => {
+  if (!zone) return null;
+
+  return (
+    <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm h-full">
+      <div className="flex items-start gap-3">
+        <img
+          src={MOCK_SUPERVISOR.avatar}
+          alt={MOCK_SUPERVISOR.name}
+          className="w-12 h-12 rounded-full object-cover border-2 border-slate-200"
+        />
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1.5">
+            <h2 className="text-lg font-manrope font-bold text-slate-900">
+              {MOCK_SUPERVISOR.name}
+            </h2>
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold border bg-green-100 text-green-700 border-green-300">
+              {MOCK_SUPERVISOR.status}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Phone size={12} />
+              <span>{MOCK_SUPERVISOR.phoneNumber}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <MapPin size={12} />
+              <span>
+                Zone {zone} - {getZoneName(zone)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              <Clock size={12} />
+              <span>Shift Started at: {MOCK_SUPERVISOR.shiftStartTime}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Zone Summary Grid Card Component (2x2 grid)
+const ZoneSummaryGridCard: React.FC<{
   stats: ReturnType<typeof getZoneFleetStats>;
   buggyStats: ReturnType<typeof getZoneBuggyFleetStats>;
   pendingRequests: number;
   unreadAlerts: number;
-}> = ({ zone, stats, buggyStats, pendingRequests, unreadAlerts }) => {
-  if (!zone) return null;
-
+}> = ({ stats, buggyStats, pendingRequests, unreadAlerts }) => {
   return (
-    <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h1 className="text-2xl font-manrope font-bold text-[#0f3460] mb-2">
-            Zone {zone} - {getZoneName(zone)}
-          </h1>
-          <p className="text-sm text-slate-600 font-inter">Assigned Zone</p>
-        </div>
-        <span className="px-4 py-2 rounded-full text-sm font-bold bg-green-100 text-green-700 border border-green-300 font-inter">
-          Active
-        </span>
-      </div>
-
-      <div className="grid grid-cols-4 gap-4">
+    <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm h-full">
+      <div className="grid grid-cols-2 gap-3 h-full">
         <StatPill
           icon={Users}
           label="Active Drivers"
@@ -1653,8 +1693,8 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
 
   return (
     <>
-      {/* Zone Tabs - Above map */}
-      <div className="flex justify-center mb-2">
+      {/* Zone Tabs - Right below header */}
+      <div className="flex justify-center mb-6">
         <ZoneTabs selected={selectedZone} onSelect={handleZoneSelect} />
       </div>
 
@@ -2263,18 +2303,23 @@ export const SupervisorDashboard: React.FC = () => {
 
   return (
     <div className="w-full px-6 py-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* 1. Zone Header Card */}
-        <ZoneHeaderCard
-          zone={supervisorAssignedZone}
-          stats={fleetStats}
-          buggyStats={buggyStats}
-          pendingRequests={pendingRequestsCount}
-          unreadAlerts={unreadAlertsCount}
-        />
+      <div className="max-w-7xl mx-auto">
+        {/* 1. Supervisor Header Row - Two Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Left Column: Supervisor Details Card */}
+          <SupervisorDetailsCard zone={supervisorAssignedZone} />
+
+          {/* Right Column: Zone Summary Grid (2x2) */}
+          <ZoneSummaryGridCard
+            stats={fleetStats}
+            buggyStats={buggyStats}
+            pendingRequests={pendingRequestsCount}
+            unreadAlerts={unreadAlertsCount}
+          />
+        </div>
 
         {/* 2. Main Layout: Map + Sidebar */}
-        <div className="grid grid-cols-12 gap-6">
+        <div className="grid grid-cols-12 gap-6 mb-6">
           {/* Left: Full Interactive Map (9 columns) */}
           <div className="col-span-12 lg:col-span-9">
             <FullInteractiveMap assignedZone={supervisorAssignedZone} />
