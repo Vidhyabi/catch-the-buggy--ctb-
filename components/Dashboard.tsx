@@ -1343,7 +1343,10 @@ export const Dashboard: React.FC = () => {
 
               {/* Buggy Markers Overlay - Outside transform container to maintain fixed size */}
               {BUGGIES.map((buggy) => {
-                const statusColor = getBuggyStatusColor(buggy.status);
+                // Check for unassigned buggies first (driver == null)
+                const statusColor = !buggy.driver
+                  ? "#F6A723" // Orange for unassigned
+                  : getBuggyStatusColor(buggy.status);
                 const isActive = buggy.status === BuggyStatus.Active;
 
                 // Calculate screen position based on transform state

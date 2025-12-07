@@ -1827,7 +1827,10 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
 
           {/* Buggy Markers Overlay */}
           {filteredBuggies.map((buggy) => {
-            const statusColor = getBuggyStatusColor(buggy.status);
+            // Check for unassigned buggies first (driver == null)
+            const statusColor = !buggy.driver
+              ? "#F6A723" // Orange for unassigned
+              : getBuggyStatusColor(buggy.status);
             const isActive = buggy.status === BuggyStatus.Active;
 
             const screenX = buggy.x * transform.scale + transform.x;

@@ -925,7 +925,10 @@ export const DriverMap: React.FC = () => {
           {/* Buggy Markers - Only show driver's assigned buggy (A12) */}
           {BUGGIES.filter((buggy) => buggy.id === DRIVER_ASSIGNED_BUGGY).map(
             (buggy) => {
-              const statusColor = getBuggyStatusColor(buggy.status);
+              // Check for unassigned buggies first (driver == null)
+              const statusColor = !buggy.driver
+                ? "#F6A723" // Orange for unassigned
+                : getBuggyStatusColor(buggy.status);
               const isDriverBuggy = buggy.id === DRIVER_ASSIGNED_BUGGY;
               const screenX = buggy.x * transform.scale + transform.x;
               const screenY = buggy.y * transform.scale + transform.y;

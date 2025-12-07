@@ -52,6 +52,8 @@ interface Buggy {
   breakReason?: "Charging" | "On Break" | "Cool Down";
   issueType?: string;
   driverAvatar?: string;
+  maintenanceRequired?: boolean;
+  serviceOverdue?: boolean;
 }
 
 // Helper function to get driver avatar by name
@@ -173,6 +175,8 @@ const MOCK_BUGGIES: Buggy[] = [
     lastServiced: "2024-01-18",
     mileage: 2200,
     breakReason: "Charging",
+    maintenanceRequired: false,
+    serviceOverdue: false,
   },
   {
     id: "B3",
@@ -186,6 +190,7 @@ const MOCK_BUGGIES: Buggy[] = [
     lastServiced: "2023-11-15",
     mileage: 5200,
     issueType: "Motor inspection needed",
+    maintenanceRequired: true,
   },
   {
     id: "B4",
@@ -199,6 +204,8 @@ const MOCK_BUGGIES: Buggy[] = [
     lastServiced: "2024-01-22",
     mileage: 600,
     breakReason: "On Break",
+    maintenanceRequired: false,
+    serviceOverdue: false,
   },
   {
     id: "B5",
@@ -254,11 +261,12 @@ const MOCK_BUGGIES: Buggy[] = [
     status: BuggyStatus.Idle,
     battery: 85,
     location: "Villa 125",
-    driver: null,
+    driver: "Amit",
     lastUpdated: "25 mins ago",
     year: 2023,
     lastServiced: "2024-01-13",
     mileage: 1700,
+    driverAvatar: getDriverAvatar("Amit"),
   },
   // Zone C
   {
@@ -826,14 +834,21 @@ const MOCK_BUGGIES: Buggy[] = [
   },
 ];
 
-const FILTERS = [
-  "Active",
-  "Idle",
+type FilterType = BuggyCategory | "Charging";
+
+const FILTERS: FilterType[] = [
+  "Available",
+  "En-route/Active", // Displayed as "En-Route"
+  "Needs Maintenance",
+  "Unassigned",
   "Charging",
-  "Maintenance",
-  "Low Battery",
-  "Offline",
 ];
+
+// Helper to get display name for filter
+const getFilterDisplayName = (filter: FilterType): string => {
+  if (filter === "En-route/Active") return "En-Route";
+  return filter;
+};
 
 const ZONES = [
   "All Zones",
@@ -850,25 +865,129 @@ const ZONES = [
 // Buggy category type
 type BuggyCategory =
   | "Available"
-  | "Active/En Route"
-  | "On Break/Charging"
-  | "Needs Maintenance";
+  | "En-route/Active"
+  | "Needs Maintenance"
+  | "Unassigned";
 
 // Categorize buggy based on status and properties
+// Priority order: En-route/Active > Needs Maintenance > Available > Unassigned
 const categorizeBuggy = (buggy: Buggy): BuggyCategory => {
-  if (buggy.status === BuggyStatus.Maintenance) {
+  // 1. EN-ROUTE / ACTIVE: Has active task
+  if (buggy.currentTask || buggy.assignedRequest) {
+    return "En-route/Active";
+  }
+
+  // 2. NEEDS MAINTENANCE: Battery <= 25% OR maintenanceRequired OR serviceOverdue
+  const needsMaintenance =
+    buggy.battery <= 25 ||
+    buggy.maintenanceRequired === true ||
+    buggy.serviceOverdue === true ||
+    buggy.status === BuggyStatus.Maintenance;
+
+  if (needsMaintenance) {
     return "Needs Maintenance";
   }
+
+  // 3. AVAILABLE: Has driver AND battery > 25% AND no maintenance issues AND no active task
   if (
-    buggy.status === BuggyStatus.Charging ||
-    (buggy.status === BuggyStatus.Idle && buggy.breakReason)
+    buggy.driver &&
+    buggy.battery > 25 &&
+    buggy.maintenanceRequired !== true &&
+    buggy.serviceOverdue !== true &&
+    !buggy.currentTask &&
+    !buggy.assignedRequest
   ) {
-    return "On Break/Charging";
+    return "Available";
   }
-  if (buggy.status === BuggyStatus.Active || buggy.status === "En Route") {
-    return "Active/En Route";
+
+  // 4. UNASSIGNED: No driver AND battery > 25% AND no maintenance issues
+  if (
+    !buggy.driver &&
+    buggy.battery > 25 &&
+    buggy.maintenanceRequired !== true &&
+    buggy.serviceOverdue !== true
+  ) {
+    return "Unassigned";
   }
-  return "Available";
+
+  // Default fallback (shouldn't happen with proper data)
+  return "Needs Maintenance";
+};
+
+// Helper: Check if buggy matches a filter category
+const matchesFilter = (buggy: Buggy, filter: FilterType): boolean => {
+  // Special handling for "Charging" filter
+  if (filter === "Charging") {
+    return (
+      buggy.status === BuggyStatus.Charging || buggy.breakReason === "Charging"
+    );
+  }
+
+  // For other filters, use categorization
+  const category = categorizeBuggy(buggy);
+  return category === filter;
+};
+
+// Get filter color for styling
+const getFilterColor = (
+  filter: FilterType
+): {
+  activeBg: string;
+  activeText: string;
+  activeBorder: string;
+  inactiveBorder: string;
+  inactiveHover: string;
+} => {
+  switch (filter) {
+    case "Available":
+      return {
+        activeBg: "#65d68620",
+        activeText: "#65d686",
+        activeBorder: "#65d686",
+        inactiveBorder: "rgb(226, 232, 240)",
+        inactiveHover: "#65d68650",
+      };
+    case "En-route/Active":
+      return {
+        activeBg: "#61b5ff20",
+        activeText: "#61b5ff",
+        activeBorder: "#61b5ff",
+        inactiveBorder: "rgb(226, 232, 240)",
+        inactiveHover: "#61b5ff50",
+      };
+    case "Needs Maintenance":
+      return {
+        activeBg: "#ff5f5620",
+        activeText: "#ff5f56",
+        activeBorder: "#ff5f56",
+        inactiveBorder: "rgb(226, 232, 240)",
+        inactiveHover: "#ff5f5650",
+      };
+    case "Unassigned":
+      return {
+        activeBg: "#F6A72320",
+        activeText: "#F6A723",
+        activeBorder: "#F6A723",
+        inactiveBorder: "rgb(226, 232, 240)",
+        inactiveHover: "#F6A72350",
+      };
+    case "Charging":
+      return {
+        activeBg: "#ffdd6320",
+        activeText: "#ffdd63",
+        activeBorder: "#ffdd63",
+        inactiveBorder: "rgb(226, 232, 240)",
+        inactiveHover: "#ffdd6350",
+      };
+    default:
+      return {
+        activeBg: "#efc07b",
+        activeText: "#0f3460",
+        activeBorder: "#efc07b",
+        inactiveBorder: "rgb(226, 232, 240)",
+        inactiveHover: "#efc07b50",
+      };
+  }
 };
 
 // Get driver info helper (lookup by name)
@@ -886,13 +1005,13 @@ const getDriverInfo = (driverName: string | null) => {
 const getStatusDotColor = (category: BuggyCategory): string => {
   switch (category) {
     case "Available":
-      return "#61b5ff"; // Blue
-    case "Active/En Route":
       return "#65d686"; // Green
-    case "On Break/Charging":
-      return "#ffdd63"; // Yellow
+    case "En-route/Active":
+      return "#61b5ff"; // Blue
     case "Needs Maintenance":
       return "#ff5f56"; // Red
+    case "Unassigned":
+      return "#F6A723"; // Orange
     default:
       return "#dfe6f2";
   }
@@ -911,8 +1030,20 @@ const BuggyCard: React.FC<{ buggy: Buggy }> = ({ buggy }) => {
   const statusDotColor = getStatusDotColor(category);
   const driverInfo = getDriverInfo(buggy.driver);
 
+  // Determine border color based on category
+  const borderColor =
+    category === "Unassigned" ? "#F6A723" : "rgb(226, 232, 240)";
+  const borderWidth = category === "Unassigned" ? 2 : 1;
+
   return (
-    <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+    <div
+      className="bg-white rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow h-full flex flex-col"
+      style={{
+        borderWidth: `${borderWidth}px`,
+        borderColor: borderColor,
+        borderStyle: "solid",
+      }}
+    >
       {/* Header: Buggy ID with status dot */}
       <div className="flex items-start justify-between mb-3">
         <div>
@@ -952,168 +1083,222 @@ const BuggyCard: React.FC<{ buggy: Buggy }> = ({ buggy }) => {
         </div>
       </div>
 
-      {/* Driver Info (if assigned) */}
-      {driverInfo && (
-        <div className="flex items-center gap-3 mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100">
+      {/* Driver Info (if assigned) - shown for all categories except Available and Unassigned */}
+      {driverInfo && category !== "Available" && category !== "Unassigned" && (
+        <div className="flex items-center gap-3 mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100 flex-shrink-0">
           <img
             src={driverInfo.avatar}
             alt={driverInfo.name}
-            className="w-10 h-10 rounded-full object-cover border-2 border-slate-200"
+            className="w-10 h-10 rounded-full object-cover border-2 border-slate-200 flex-shrink-0"
           />
-          <div>
-            <p className="text-sm font-semibold text-slate-900">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-slate-900 truncate">
               {driverInfo.name}
             </p>
-            <p className="text-xs text-slate-500">Assigned Driver</p>
+            <p className="text-xs text-slate-500 truncate">Assigned Driver</p>
           </div>
         </div>
       )}
 
       {/* Category-specific content */}
-      {category === "Available" && (
-        <>
-          {/* Detail rows */}
-          <div className="space-y-2 mb-4">
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Calendar size={14} />
-              <span>Last Serviced: {buggy.lastServiced}</span>
+      {category === "Unassigned" && (
+        <div className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Driver Required Message */}
+            <div className="flex items-center gap-3 mb-4 p-3 bg-orange-50 rounded-lg border border-orange-200 flex-shrink-0">
+              <div className="w-10 h-10 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0">
+                <User size={20} className="text-[#F6A723]" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-orange-800 truncate">
+                  Driver Required
+                </p>
+                <p className="text-xs text-orange-600 truncate">
+                  No driver assigned
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Car size={14} />
-              <span>Mileage: {buggy.mileage} km</span>
+            {/* Detail rows */}
+            <div className="space-y-2 mb-4 flex-shrink-0">
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Calendar size={14} />
+                <span>Last Serviced: {buggy.lastServiced}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Car size={14} />
+                <span>Mileage: {buggy.mileage} km</span>
+              </div>
             </div>
           </div>
-          {/* CTA */}
-          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm">
-            {buggy.driver ? "Assign Task" : "Assign Driver"}
+          {/* CTA - Always at bottom */}
+          <button
+            className="w-full py-2.5 text-white font-semibold rounded-lg hover:opacity-90 transition-colors text-sm mt-auto"
+            style={{ backgroundColor: "#F6A723" }}
+          >
+            Assign Driver
           </button>
-        </>
+        </div>
       )}
 
-      {category === "Active/En Route" && (
-        <>
-          {buggy.currentTask && (
-            <div className="mb-4 space-y-3">
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                <div className="flex items-center gap-2 mb-2">
-                  <MapPin size={14} className="text-slate-600" />
-                  <span className="text-xs font-semibold text-slate-600 uppercase">
-                    Current Task
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-sm font-medium text-slate-800">
-                    {buggy.currentTask.from}
-                  </span>
-                  <ArrowRight size={14} className="text-slate-400" />
-                  <span className="text-sm font-medium text-slate-800">
-                    {buggy.currentTask.to}
-                  </span>
-                </div>
-                <div className="flex items-center gap-4 text-xs text-slate-600">
-                  <div className="flex items-center gap-1">
-                    <Users size={12} />
-                    <span>{buggy.currentTask.passengers} passengers</span>
-                  </div>
-                </div>
-                {buggy.currentTask.notes && (
-                  <p className="text-xs text-slate-500 mt-2 italic">
-                    {buggy.currentTask.notes}
+      {category === "Available" && (
+        <div className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Driver Info - Always shown for Available buggies (must have driver) */}
+            {driverInfo && (
+              <div className="flex items-center gap-3 mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100 flex-shrink-0">
+                <img
+                  src={driverInfo.avatar}
+                  alt={driverInfo.name}
+                  className="w-10 h-10 rounded-full object-cover border-2 border-slate-200 flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 truncate">
+                    {driverInfo.name}
                   </p>
-                )}
+                  <p className="text-xs text-slate-500 truncate">
+                    Assigned Driver
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span
-                  className="px-2 py-1 rounded-full text-xs font-bold border"
-                  style={{
-                    backgroundColor: statusDotColor + "20",
-                    color: statusDotColor,
-                    borderColor: statusDotColor,
-                  }}
-                >
-                  {buggy.status === "En Route"
-                    ? "Heading to Pickup"
-                    : "On Trip"}
-                </span>
+            )}
+            {/* Detail rows */}
+            <div className="space-y-2 mb-4 flex-shrink-0">
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Calendar size={14} />
+                <span>Last Serviced: {buggy.lastServiced}</span>
               </div>
-            </div>
-          )}
-          {/* Detail rows */}
-          <div className="space-y-2 mb-4">
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Calendar size={14} />
-              <span>Last Serviced: {buggy.lastServiced}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Car size={14} />
-              <span>Mileage: {buggy.mileage} km</span>
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Car size={14} />
+                <span>Mileage: {buggy.mileage} km</span>
+              </div>
             </div>
           </div>
-          {/* CTA */}
-          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm">
+          {/* CTA - Always at bottom */}
+          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm mt-auto">
+            Reassign
+          </button>
+        </div>
+      )}
+
+      {category === "En-route/Active" && (
+        <div className="flex flex-col flex-1 min-h-0">
+          {/* Content area that can scroll if needed */}
+          <div className="flex-1 flex flex-col min-h-0">
+            {buggy.currentTask && (
+              <div className="mb-4 space-y-3 flex-shrink-0">
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                  <div className="flex items-center gap-2 mb-2">
+                    <MapPin size={14} className="text-slate-600" />
+                    <span className="text-xs font-semibold text-slate-600 uppercase">
+                      Current Task
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-sm font-medium text-slate-800 truncate">
+                      {buggy.currentTask.from}
+                    </span>
+                    <ArrowRight
+                      size={14}
+                      className="text-slate-400 flex-shrink-0"
+                    />
+                    <span className="text-sm font-medium text-slate-800 truncate">
+                      {buggy.currentTask.to}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-slate-600">
+                    <div className="flex items-center gap-1">
+                      <Users size={12} />
+                      <span>{buggy.currentTask.passengers} passengers</span>
+                    </div>
+                  </div>
+                  {buggy.currentTask.notes && (
+                    <p
+                      className="text-xs text-slate-500 mt-2 italic truncate"
+                      style={{
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {buggy.currentTask.notes}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="px-2 py-1 rounded-full text-xs font-bold border"
+                    style={{
+                      backgroundColor: statusDotColor + "20",
+                      color: statusDotColor,
+                      borderColor: statusDotColor,
+                    }}
+                  >
+                    {buggy.status === "En Route"
+                      ? "Heading to Pickup"
+                      : "On Trip"}
+                  </span>
+                </div>
+              </div>
+            )}
+            {/* Detail rows */}
+            <div className="space-y-2 mb-4 flex-shrink-0">
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Calendar size={14} />
+                <span>Last Serviced: {buggy.lastServiced}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Car size={14} />
+                <span>Mileage: {buggy.mileage} km</span>
+              </div>
+            </div>
+          </div>
+          {/* CTA - Always at bottom */}
+          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm mt-auto">
             View Trip Details
           </button>
-        </>
-      )}
-
-      {category === "On Break/Charging" && (
-        <>
-          {buggy.breakReason && (
-            <div className="mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100">
-              <div className="flex items-center gap-2">
-                <Zap size={14} className="text-slate-600" />
-                <span className="text-sm font-semibold text-slate-800">
-                  {buggy.breakReason}
-                </span>
-              </div>
-            </div>
-          )}
-          {/* Detail rows */}
-          <div className="space-y-2 mb-4">
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Calendar size={14} />
-              <span>Last Serviced: {buggy.lastServiced}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Car size={14} />
-              <span>Mileage: {buggy.mileage} km</span>
-            </div>
-          </div>
-          {/* CTA */}
-          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm">
-            View Details
-          </button>
-        </>
+        </div>
       )}
 
       {category === "Needs Maintenance" && (
-        <>
-          {buggy.issueType && (
-            <div className="mb-4 p-3 bg-red-50 rounded-lg border border-red-200">
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={14} className="text-red-600" />
-                <span className="text-sm font-semibold text-red-800">
-                  {buggy.issueType}
-                </span>
+        <div className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 flex flex-col min-h-0">
+            {buggy.issueType && (
+              <div className="mb-4 p-3 bg-red-50 rounded-lg border border-red-200 flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle
+                    size={14}
+                    className="text-red-600 flex-shrink-0"
+                  />
+                  <span
+                    className="text-sm font-semibold text-red-800 truncate"
+                    style={{
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {buggy.issueType}
+                  </span>
+                </div>
+              </div>
+            )}
+            {/* Detail rows */}
+            <div className="space-y-2 mb-4 flex-shrink-0">
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Calendar size={14} />
+                <span>Last Serviced: {buggy.lastServiced}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <Car size={14} />
+                <span>Mileage: {buggy.mileage} km</span>
               </div>
             </div>
-          )}
-          {/* Detail rows */}
-          <div className="space-y-2 mb-4">
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Calendar size={14} />
-              <span>Last Serviced: {buggy.lastServiced}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Car size={14} />
-              <span>Mileage: {buggy.mileage} km</span>
-            </div>
           </div>
-          {/* CTA */}
-          <button className="w-full py-2.5 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors text-sm">
+          {/* CTA - Always at bottom */}
+          <button className="w-full py-2.5 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors text-sm mt-auto">
             Mark Fixed
           </button>
-        </>
+        </div>
       )}
     </div>
   );
@@ -1121,7 +1306,7 @@ const BuggyCard: React.FC<{ buggy: Buggy }> = ({ buggy }) => {
 
 export const Buggies: React.FC = () => {
   const { activeRole, supervisorAssignedZone } = useRole();
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  const [activeFilters, setActiveFilters] = useState<FilterType[]>([]);
   const [selectedZone, setSelectedZone] = useState<string>("All Zones");
   const [isZoneDropdownOpen, setIsZoneDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -1150,7 +1335,7 @@ export const Buggies: React.FC = () => {
   }, [isZoneDropdownOpen]);
 
   // --- FILTERS LOGIC ---
-  const toggleFilter = (filter: string) => {
+  const toggleFilter = (filter: FilterType) => {
     setActiveFilters((prev) =>
       prev.includes(filter)
         ? prev.filter((f) => f !== filter)
@@ -1186,24 +1371,27 @@ export const Buggies: React.FC = () => {
           ? true
           : `Zone ${buggy.zone}` === selectedZone;
 
-      // 3. Status Filters
+      // 3. Category Filters (using new categorization system)
       if (activeFilters.length === 0) {
         return zoneMatch;
       }
 
-      const statusMatch = activeFilters.some((f) => f === buggy.status);
+      const categoryMatch = activeFilters.some((filter) =>
+        matchesFilter(buggy, filter)
+      );
 
-      return zoneMatch && statusMatch;
+      return zoneMatch && categoryMatch;
     });
   }, [activeFilters, searchQuery, selectedZone, baseBuggies, activeRole]);
 
   // Group by Category (for supervisor card view)
+  // Order: Available > En-route/Active > Needs Maintenance > Unassigned
   const groupedByCategory = useMemo(() => {
     const groups: Record<BuggyCategory, Buggy[]> = {
       Available: [],
-      "Active/En Route": [],
-      "On Break/Charging": [],
+      "En-route/Active": [],
       "Needs Maintenance": [],
+      Unassigned: [],
     };
 
     filteredBuggies.forEach((buggy) => {
@@ -1302,22 +1490,38 @@ export const Buggies: React.FC = () => {
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-2">
             Filters:
           </span>
-          {FILTERS.map((filter) => (
-            <button
-              key={filter}
-              onClick={() => toggleFilter(filter)}
-              className={`
-                whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition-all border
-                ${
-                  activeFilters.includes(filter)
-                    ? "bg-[#efc07b] text-[#0f3460] border-[#efc07b]"
-                    : "bg-white text-slate-600 border-slate-200 hover:border-[#efc07b]/50 hover:text-[#0f3460]"
-                }
-              `}
-            >
-              {filter}
-            </button>
-          ))}
+          {FILTERS.map((filter) => {
+            const isActive = activeFilters.includes(filter);
+            const colors = getFilterColor(filter);
+            return (
+              <button
+                key={filter}
+                onClick={() => toggleFilter(filter)}
+                className="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition-all border bg-white"
+                style={{
+                  backgroundColor: isActive ? colors.activeBg : "white",
+                  color: isActive ? colors.activeText : "rgb(71, 85, 105)",
+                  borderColor: isActive
+                    ? colors.activeBorder
+                    : colors.inactiveBorder,
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.borderColor = colors.inactiveHover;
+                    e.currentTarget.style.color = colors.activeText;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.borderColor = colors.inactiveBorder;
+                    e.currentTarget.style.color = "rgb(71, 85, 105)";
+                  }
+                }}
+              >
+                {getFilterDisplayName(filter)}
+              </button>
+            );
+          })}
 
           {/* Zone Dropdown */}
           <div className="relative ml-auto" ref={zoneDropdownRef}>
@@ -1388,7 +1592,9 @@ export const Buggies: React.FC = () => {
             // Card Grid View for Supervisors
             <>
               {Object.entries(groupedByCategory).map(([category, buggies]) => {
-                if (buggies.length === 0) return null;
+                // Always show Unassigned category, even if empty
+                if (buggies.length === 0 && category !== "Unassigned")
+                  return null;
 
                 return (
                   <div
@@ -1408,11 +1614,19 @@ export const Buggies: React.FC = () => {
                     </div>
 
                     {/* Card Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {buggies.map((buggy) => (
-                        <BuggyCard key={buggy.id} buggy={buggy} />
-                      ))}
-                    </div>
+                    {buggies.length > 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+                        {buggies.map((buggy) => (
+                          <BuggyCard key={buggy.id} buggy={buggy} />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center h-24 text-slate-400 bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                        <p className="text-sm font-semibold font-manrope">
+                          No unassigned buggies
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               })}

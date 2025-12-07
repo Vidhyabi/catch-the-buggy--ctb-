@@ -597,6 +597,7 @@ interface BuggyInfo {
   location: string;
   driver: string | null;
   assignedRequest?: string | null;
+  battery?: number; // Optional for backward compatibility
 }
 
 // Mock buggy data for supervisor's zone (simplified)
@@ -644,6 +645,15 @@ const getZoneBuggies = (zone: ZoneId | null): BuggyInfo[] => {
       status: BuggyStatus.Charging,
       location: "North Station",
       driver: null,
+      battery: 45,
+    },
+    {
+      id: "B3",
+      zone: ZoneId.B,
+      status: BuggyStatus.Maintenance,
+      location: "Workshop",
+      driver: null,
+      battery: 0,
     },
     {
       id: "B4",
@@ -651,6 +661,7 @@ const getZoneBuggies = (zone: ZoneId | null): BuggyInfo[] => {
       status: BuggyStatus.Idle,
       location: "Villa Junction",
       driver: null,
+      battery: 88,
     },
     {
       id: "B5",
@@ -658,13 +669,15 @@ const getZoneBuggies = (zone: ZoneId | null): BuggyInfo[] => {
       status: BuggyStatus.Idle,
       location: "Villa 125",
       driver: null,
+      battery: 92,
     },
     {
       id: "B8",
       zone: ZoneId.B,
       status: BuggyStatus.Idle,
       location: "Villa 125",
-      driver: null,
+      driver: "Amit",
+      battery: 85,
     },
     // Zone C
     {
@@ -756,13 +769,28 @@ const getZoneBuggies = (zone: ZoneId | null): BuggyInfo[] => {
   return allBuggies.filter((buggy) => buggy.zone === zone);
 };
 
-// Helper: Get available buggies for a zone (Idle or Active without assignedRequest)
+// Helper: Get unassigned buggies for a zone
+// Rules: driverAssigned == null AND battery > 25% AND maintenanceRequired == false
+export const getUnassignedBuggies = (zone: ZoneId | null): BuggyInfo[] => {
+  if (!zone) return [];
+  return getZoneBuggies(zone).filter(
+    (buggy) =>
+      !buggy.driver && // No driver assigned
+      (buggy.battery === undefined || buggy.battery > 25) && // Battery > 25% (default to true if not specified)
+      buggy.status !== BuggyStatus.Maintenance // Not in maintenance
+  );
+};
+
+// Helper: Get available buggies for a zone
+// Rules: driverAssigned != null, battery > 25%, maintenanceRequired == false, not currently in an active task
 export const getAvailableBuggies = (zone: ZoneId | null): BuggyInfo[] => {
   if (!zone) return [];
   return getZoneBuggies(zone).filter(
     (buggy) =>
-      buggy.status === BuggyStatus.Idle ||
-      (buggy.status === BuggyStatus.Active && !buggy.assignedRequest)
+      buggy.driver && // Must have driver assigned
+      (buggy.battery === undefined || buggy.battery > 25) && // Battery > 25% (default to true if not specified)
+      !buggy.assignedRequest && // Not currently in an active task
+      buggy.status !== BuggyStatus.Maintenance // Not in maintenance
   );
 };
 
@@ -1308,6 +1336,11 @@ const RequestFormPanel: React.FC<{
     [supervisorZone]
   );
 
+  const unassignedBuggies = useMemo(
+    () => getUnassignedBuggies(supervisorZone),
+    [supervisorZone]
+  );
+
   const selectedBuggyData = useMemo(
     () => availableBuggies.find((b) => b.id === selectedBuggy),
     [availableBuggies, selectedBuggy]
@@ -1817,27 +1850,84 @@ const RequestFormPanel: React.FC<{
             </button>
             {buggyDropdownOpen && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
-                {availableBuggies.length === 0 ? (
+                {unassignedBuggies.length === 0 &&
+                availableBuggies.length === 0 ? (
                   <div className="px-4 py-3 text-sm text-slate-500">
                     No available buggies
                   </div>
                 ) : (
-                  availableBuggies.map((buggy) => (
-                    <button
-                      key={buggy.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedBuggy(buggy.id);
-                        setBuggyDropdownOpen(false);
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
-                    >
-                      <div className="font-semibold">Buggy {buggy.id}</div>
-                      <div className="text-xs text-slate-500">
-                        {buggy.location}
-                      </div>
-                    </button>
-                  ))
+                  <>
+                    {/* Unassigned Section */}
+                    {unassignedBuggies.length > 0 && (
+                      <>
+                        <div className="px-4 py-2 bg-orange-50 border-b border-orange-200">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: "#F6A723" }}
+                            />
+                            <span className="text-xs font-semibold text-orange-800 uppercase">
+                              Unassigned
+                            </span>
+                          </div>
+                        </div>
+                        {unassignedBuggies.map((buggy) => (
+                          <button
+                            key={buggy.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedBuggy(buggy.id);
+                              setBuggyDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm border-b border-slate-100"
+                            disabled
+                            style={{ opacity: 0.6, cursor: "not-allowed" }}
+                          >
+                            <div className="font-semibold">
+                              Buggy {buggy.id}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              {buggy.location} • Driver Required
+                            </div>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {/* Available Section */}
+                    {availableBuggies.length > 0 && (
+                      <>
+                        <div className="px-4 py-2 bg-green-50 border-b border-green-200">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: "#65d686" }}
+                            />
+                            <span className="text-xs font-semibold text-green-800 uppercase">
+                              Available
+                            </span>
+                          </div>
+                        </div>
+                        {availableBuggies.map((buggy) => (
+                          <button
+                            key={buggy.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedBuggy(buggy.id);
+                              setBuggyDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm border-b border-slate-100 last:border-b-0"
+                          >
+                            <div className="font-semibold">
+                              Buggy {buggy.id}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              {buggy.location}
+                            </div>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -2201,6 +2291,11 @@ const RequestDetailDrawer: React.FC<{
 
   const availableBuggies = useMemo(
     () => getAvailableBuggies(supervisorZone),
+    [supervisorZone]
+  );
+
+  const unassignedBuggies = useMemo(
+    () => getUnassignedBuggies(supervisorZone),
     [supervisorZone]
   );
 

@@ -22,6 +22,8 @@ import {
   ZoneId,
   RequestRaisedBy,
 } from "../types";
+import { useRole } from "../contexts/RoleContext";
+import { filterNotificationsByZone } from "../utils/zoneFilters";
 
 // --- HELPER FUNCTIONS ---
 
@@ -107,35 +109,15 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
   onAssignBuggy,
   onViewOnMap,
 }) => {
-  const [selectedZone, setSelectedZone] = useState<ZoneId | null>(null);
-  const [isZoneDropdownOpen, setIsZoneDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const { supervisorAssignedZone } = useRole();
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsZoneDropdownOpen(false);
-      }
-    };
-
-    if (isZoneDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isZoneDropdownOpen]);
-
-  // Filter notifications by selected zone
+  // Filter notifications by supervisor's assigned zone
   const filteredNotifications = useMemo(() => {
-    if (!selectedZone) return notifications;
-    return notifications.filter((n) => n.zone === selectedZone);
-  }, [notifications, selectedZone]);
+    if (supervisorAssignedZone) {
+      return filterNotificationsByZone(notifications, supervisorAssignedZone);
+    }
+    return notifications;
+  }, [notifications, supervisorAssignedZone]);
 
   // Group notifications by type
   const groupedNotifications = useMemo(() => {
@@ -209,73 +191,15 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
               </button>
             </div>
 
-            {/* Filter Section */}
-            <div className="px-6 pb-4 flex items-center justify-end">
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  onClick={() => setIsZoneDropdownOpen(!isZoneDropdownOpen)}
-                  className={`
-                    flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold font-inter transition-all border
-                    ${
-                      selectedZone
-                        ? "bg-[#efc07b] text-[#0f3460] border-[#efc07b]"
-                        : "bg-white text-slate-600 border-slate-200 hover:border-[#efc07b]/50 hover:text-[#0f3460]"
-                    }
-                  `}
-                >
-                  <Filter size={14} />
-                  <span>
-                    {selectedZone ? `Zone ${selectedZone}` : "All Zones"}
-                  </span>
-                  {isZoneDropdownOpen ? (
-                    <ChevronUp size={14} />
-                  ) : (
-                    <ChevronDown size={14} />
-                  )}
-                </button>
-
-                {/* Zone Dropdown */}
-                {isZoneDropdownOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
-                    <button
-                      onClick={() => {
-                        setSelectedZone(null);
-                        setIsZoneDropdownOpen(false);
-                      }}
-                      className={`
-                        w-full text-left px-4 py-2 text-xs font-semibold font-inter transition-colors
-                        ${
-                          !selectedZone
-                            ? "bg-[#efc07b]/20 text-[#0f3460]"
-                            : "text-slate-600 hover:bg-slate-50"
-                        }
-                      `}
-                    >
-                      All Zones
-                    </button>
-                    {Object.values(ZoneId).map((zone) => (
-                      <button
-                        key={zone}
-                        onClick={() => {
-                          setSelectedZone(zone);
-                          setIsZoneDropdownOpen(false);
-                        }}
-                        className={`
-                          w-full text-left px-4 py-2 text-xs font-semibold font-inter transition-colors border-t border-slate-100
-                          ${
-                            selectedZone === zone
-                              ? "bg-[#efc07b]/20 text-[#0f3460]"
-                              : "text-slate-600 hover:bg-slate-50"
-                          }
-                        `}
-                      >
-                        Zone {zone}
-                      </button>
-                    ))}
-                  </div>
-                )}
+            {/* Zone Indicator (for supervisors) */}
+            {supervisorAssignedZone && (
+              <div className="px-6 pb-4 flex items-center justify-end">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold font-inter bg-[#efc07b]/20 text-[#0f3460] border border-[#efc07b]">
+                  <MapPin size={14} />
+                  <span>Zone {supervisorAssignedZone}</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Content */}
