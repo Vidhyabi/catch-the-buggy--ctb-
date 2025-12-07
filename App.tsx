@@ -27,6 +27,7 @@ import { DriverChat } from "./components/DriverChat";
 import { DriverNotifications } from "./components/DriverNotifications";
 import { DriverNotificationPanel } from "./components/DriverNotificationPanel";
 import { MaintenanceDashboard } from "./components/MaintenanceDashboard";
+import { MaintenanceBuggies } from "./components/MaintenanceBuggies";
 import { SupervisorDashboard } from "./components/SupervisorDashboard";
 import { SupervisorChat } from "./components/SupervisorChat";
 import { AdminDashboard } from "./components/AdminDashboard";
@@ -55,6 +56,15 @@ const DRIVER_NAV_TABS = [
   { name: "Buggy", icon: Car },
   { name: "Map", icon: Map },
   { name: "Chat", icon: MessageCircle },
+];
+
+// Define the navigation tabs for Maintenance Staff
+const MAINTENANCE_NAV_TABS = [
+  { name: "Dashboard", icon: LayoutDashboard },
+  { name: "Buggies", icon: Car },
+  { name: "Staff", icon: Users },
+  { name: "Chat", icon: MessageCircle },
+  { name: "Notifications", icon: Bell },
 ];
 
 // Helper function to format timestamps
@@ -374,12 +384,15 @@ const AppContent: React.FC = () => {
 
   const isDriver = activeRole === "driver";
   const isSupervisor = activeRole === "zone_supervisor";
+  const isMaintenance = activeRole === "maintenance_staff";
 
   // Filter nav tabs based on role
   const navTabs = isDriver
     ? DRIVER_NAV_TABS
     : isSupervisor
     ? OPS_NAV_TABS.filter((tab) => tab.name !== "Map" && tab.name !== "Staff")
+    : isMaintenance
+    ? MAINTENANCE_NAV_TABS
     : OPS_NAV_TABS;
 
   return (
@@ -406,7 +419,13 @@ const AppContent: React.FC = () => {
               Catch The Buggy
             </h1>
             <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-              {isDriver ? "Driver" : "Resort Ops"}
+              {isDriver
+                ? "Driver"
+                : isMaintenance
+                ? "MAINTENANCE OPS"
+                : isSupervisor
+                ? "Zone Supervisor"
+                : "Resort Ops"}
             </p>
           </div>
         </div>
@@ -470,7 +489,7 @@ const AppContent: React.FC = () => {
             );
           })}
 
-          {/* Chat Tab - Only for Zone Supervisors */}
+          {/* Chat Tab - Only for Zone Supervisors (Maintenance Staff has Chat in navTabs) */}
           {!isDriver && activeRole === "zone_supervisor" && (
             <button
               onClick={(e) => {
@@ -495,8 +514,8 @@ const AppContent: React.FC = () => {
             </button>
           )}
 
-          {/* Notifications Badge - Only show for non-driver (driver has Notifications tab) */}
-          {!isDriver && (
+          {/* Notifications Badge - Only show for non-driver and non-maintenance (they have Notifications tab) */}
+          {!isDriver && !isMaintenance && (
             <button
               onClick={() =>
                 setIsNotificationPanelOpen(!isNotificationPanelOpen)
@@ -603,13 +622,29 @@ const AppContent: React.FC = () => {
                 </div>
               </div>
             )}
-            {activeTab === "Buggies" && <Buggies />}
+            {activeTab === "Buggies" &&
+              (activeRole === "maintenance_staff" ? (
+                <MaintenanceBuggies />
+              ) : (
+                <Buggies />
+              ))}
             {activeTab === "Drivers" && <Drivers />}
             {activeTab === "Staff" && <Staff />}
             {activeTab === "Requests" && <Requests />}
-            {activeTab === "Chat" && activeRole === "zone_supervisor" && (
-              <SupervisorChat />
-            )}
+            {activeTab === "Chat" &&
+              (activeRole === "zone_supervisor" ||
+                activeRole === "maintenance_staff") && <SupervisorChat />}
+            {activeTab === "Notifications" &&
+              activeRole === "maintenance_staff" && (
+                <div className="w-full px-6 py-6">
+                  <NotificationsPanel
+                    notifications={notifications}
+                    onClose={() => setIsNotificationPanelOpen(false)}
+                    onMarkAsRead={handleMarkAsRead}
+                    onAssignBuggy={handleAssignBuggy}
+                  />
+                </div>
+              )}
           </>
         )}
       </main>
