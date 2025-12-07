@@ -157,6 +157,7 @@ export interface Request {
   estimatedPickup: string | null;
   completedAt: string | null;
   notes: string | null;
+  passengers?: number; // Number of passengers
   timeline: Array<{
     status: RequestStatus;
     timestamp: string;

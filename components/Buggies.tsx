@@ -18,12 +18,17 @@ import {
   History,
   Trash2,
   CheckCircle2,
+  Calendar,
+  Car,
+  ArrowRight,
+  Users,
 } from "lucide-react";
 import { ZoneId, BuggyStatus } from "../types";
+import { useRole } from "../contexts/RoleContext";
 
 // --- TYPES & MOCK DATA ---
 
-type ExtendedStatus = BuggyStatus | "Low Battery" | "Offline";
+type ExtendedStatus = BuggyStatus | "Low Battery" | "Offline" | "En Route";
 
 interface Buggy {
   id: string;
@@ -33,7 +38,39 @@ interface Buggy {
   location: string;
   driver: string | null;
   lastUpdated: string;
+  // New fields for card layout
+  year: number;
+  lastServiced: string;
+  mileage: number;
+  assignedRequest?: string;
+  currentTask?: {
+    from: string;
+    to: string;
+    passengers: number;
+    notes?: string;
+  };
+  breakReason?: "Charging" | "On Break" | "Cool Down";
+  issueType?: string;
+  driverAvatar?: string;
 }
+
+// Helper function to get driver avatar by name
+const getDriverAvatar = (driverName: string | null): string | undefined => {
+  if (!driverName) return undefined;
+  // Map of common driver names to avatar URLs
+  const driverAvatars: Record<string, string> = {
+    "John D.": "https://i.pravatar.cc/150?img=1",
+    "Sarah M.": "https://i.pravatar.cc/150?img=2",
+    "Mike T.": "https://i.pravatar.cc/150?img=3",
+    "Alex R.": "https://i.pravatar.cc/150?img=7",
+    "Emily W.": "https://i.pravatar.cc/150?img=4",
+    "Chris P.": "https://i.pravatar.cc/150?img=5",
+    "Lisa K.": "https://i.pravatar.cc/150?img=6",
+    "Tom H.": "https://i.pravatar.cc/150?img=8",
+    "David B.": "https://i.pravatar.cc/150?img=9",
+  };
+  return driverAvatars[driverName];
+};
 
 const MOCK_BUGGIES: Buggy[] = [
   // Zone A
@@ -45,24 +82,51 @@ const MOCK_BUGGIES: Buggy[] = [
     location: "Grand Lobby",
     driver: "John D.",
     lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2024-01-15",
+    mileage: 1250,
+    assignedRequest: "REQ-001",
+    currentTask: {
+      from: "Grand Lobby",
+      to: "Villa 105",
+      passengers: 2,
+      notes: "VIP guest - priority handling",
+    },
+    driverAvatar: getDriverAvatar("John D."),
   },
   {
     id: "A2",
     zone: ZoneId.A,
-    status: BuggyStatus.Active,
+    status: "En Route" as const,
     battery: 72,
     location: "Arrival Porch",
     driver: "Sarah M.",
     lastUpdated: "3 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-10",
+    mileage: 2100,
+    assignedRequest: "REQ-002",
+    currentTask: {
+      from: "Arrival Porch",
+      to: "Beach Area",
+      passengers: 4,
+      notes: "Family with beach equipment",
+    },
+    driverAvatar: getDriverAvatar("Sarah M."),
   },
   {
     id: "A3",
     zone: ZoneId.A,
-    status: "Low Battery",
+    status: BuggyStatus.Maintenance,
     battery: 15,
-    location: "Lobby Drop-off",
+    location: "Workshop",
     driver: "Mike T.",
     lastUpdated: "10 mins ago",
+    year: 2022,
+    lastServiced: "2023-12-20",
+    mileage: 4500,
+    issueType: "Battery replacement required",
+    driverAvatar: getDriverAvatar("Mike T."),
   },
   {
     id: "A4",
@@ -72,6 +136,9 @@ const MOCK_BUGGIES: Buggy[] = [
     location: "Concierge",
     driver: null,
     lastUpdated: "30 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-20",
+    mileage: 500,
   },
   // Zone B
   {
@@ -82,6 +149,17 @@ const MOCK_BUGGIES: Buggy[] = [
     location: "Villa 102",
     driver: "Alex R.",
     lastUpdated: "5 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-12",
+    mileage: 1800,
+    assignedRequest: "REQ-005",
+    currentTask: {
+      from: "Villa 102",
+      to: "Grand Lobby",
+      passengers: 2,
+      notes: "VIP transfer",
+    },
+    driverAvatar: getDriverAvatar("Alex R."),
   },
   {
     id: "B2",
@@ -91,6 +169,10 @@ const MOCK_BUGGIES: Buggy[] = [
     location: "North Station",
     driver: null,
     lastUpdated: "1 hour ago",
+    year: 2023,
+    lastServiced: "2024-01-18",
+    mileage: 2200,
+    breakReason: "Charging",
   },
   {
     id: "B3",
@@ -100,6 +182,83 @@ const MOCK_BUGGIES: Buggy[] = [
     location: "Workshop",
     driver: null,
     lastUpdated: "2 days ago",
+    year: 2022,
+    lastServiced: "2023-11-15",
+    mileage: 5200,
+    issueType: "Motor inspection needed",
+  },
+  {
+    id: "B4",
+    zone: ZoneId.B,
+    status: BuggyStatus.Idle,
+    battery: 88,
+    location: "Villa Junction",
+    driver: null,
+    lastUpdated: "15 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-22",
+    mileage: 600,
+    breakReason: "On Break",
+  },
+  {
+    id: "B5",
+    zone: ZoneId.B,
+    status: BuggyStatus.Idle,
+    battery: 92,
+    location: "Villa 125",
+    driver: null,
+    lastUpdated: "20 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-14",
+    mileage: 1500,
+  },
+  {
+    id: "B6",
+    zone: ZoneId.B,
+    status: "En Route" as const,
+    battery: 70,
+    location: "Villa 115",
+    driver: "Sam L.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-16",
+    mileage: 1900,
+    assignedRequest: "REQ-006",
+    currentTask: {
+      from: "Villa 115",
+      to: "Beach Area",
+      passengers: 3,
+    },
+  },
+  {
+    id: "B7",
+    zone: ZoneId.B,
+    status: BuggyStatus.Active,
+    battery: 78,
+    location: "Villa 120",
+    driver: "Maria G.",
+    lastUpdated: "2 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-21",
+    mileage: 400,
+    assignedRequest: "REQ-007",
+    currentTask: {
+      from: "Villa 120",
+      to: "Dining Hall",
+      passengers: 2,
+    },
+  },
+  {
+    id: "B8",
+    zone: ZoneId.B,
+    status: BuggyStatus.Idle,
+    battery: 85,
+    location: "Villa 125",
+    driver: null,
+    lastUpdated: "25 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-13",
+    mileage: 1700,
   },
   // Zone C
   {
@@ -110,15 +269,149 @@ const MOCK_BUGGIES: Buggy[] = [
     location: "Lagoon View",
     driver: "Emily W.",
     lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-11",
+    mileage: 2300,
+    assignedRequest: "REQ-007",
+    currentTask: {
+      from: "Lagoon View",
+      to: "Pool Bar",
+      passengers: 1,
+    },
+    driverAvatar: getDriverAvatar("Emily W."),
   },
   {
     id: "C2",
     zone: ZoneId.C,
-    status: "Offline",
-    battery: 0,
-    location: "Unknown",
+    status: BuggyStatus.Active,
+    battery: 68,
+    location: "Villa 201",
+    driver: "Chris T.",
+    lastUpdated: "3 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-09",
+    mileage: 2000,
+    assignedRequest: "REQ-008",
+    currentTask: {
+      from: "Villa 201",
+      to: "Grand Lobby",
+      passengers: 2,
+    },
+  },
+  {
+    id: "C3",
+    zone: ZoneId.C,
+    status: "En Route" as const,
+    battery: 75,
+    location: "Villa 203",
+    driver: "Lisa P.",
+    lastUpdated: "Just now",
+    year: 2024,
+    lastServiced: "2024-01-19",
+    mileage: 300,
+    assignedRequest: "REQ-008",
+    currentTask: {
+      from: "Villa 203",
+      to: "Beach Area",
+      passengers: 4,
+      notes: "Group with luggage",
+    },
+  },
+  {
+    id: "C4",
+    zone: ZoneId.C,
+    status: BuggyStatus.Active,
+    battery: 70,
+    location: "Villa 205",
+    driver: "Robert H.",
+    lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2024-01-17",
+    mileage: 1600,
+    assignedRequest: "REQ-009",
+    currentTask: {
+      from: "Villa 205",
+      to: "Dining Hall",
+      passengers: 2,
+    },
+  },
+  {
+    id: "C5",
+    zone: ZoneId.C,
+    status: BuggyStatus.Idle,
+    battery: 85,
+    location: "Villa 207",
     driver: null,
-    lastUpdated: "5 hours ago",
+    lastUpdated: "18 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-23",
+    mileage: 200,
+  },
+  {
+    id: "C6",
+    zone: ZoneId.C,
+    status: "En Route" as const,
+    battery: 66,
+    location: "Villa 209",
+    driver: "Nancy L.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-08",
+    mileage: 2400,
+    assignedRequest: "REQ-010",
+    currentTask: {
+      from: "Villa 209",
+      to: "Pool Bar",
+      passengers: 3,
+    },
+  },
+  {
+    id: "C7",
+    zone: ZoneId.C,
+    status: BuggyStatus.Active,
+    battery: 73,
+    location: "Villa 211",
+    driver: "Kevin M.",
+    lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-07",
+    mileage: 2100,
+    assignedRequest: "REQ-011",
+    currentTask: {
+      from: "Villa 211",
+      to: "Grand Lobby",
+      passengers: 1,
+    },
+  },
+  {
+    id: "C8",
+    zone: ZoneId.C,
+    status: BuggyStatus.Idle,
+    battery: 90,
+    location: "Villa 215",
+    driver: null,
+    lastUpdated: "22 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-24",
+    mileage: 100,
+  },
+  {
+    id: "C9",
+    zone: ZoneId.C,
+    status: BuggyStatus.Active,
+    battery: 77,
+    location: "Villa 220",
+    driver: "Susan D.",
+    lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2024-01-06",
+    mileage: 2500,
+    assignedRequest: "REQ-012",
+    currentTask: {
+      from: "Villa 220",
+      to: "Beach Area",
+      passengers: 2,
+    },
   },
   // Zone D
   {
@@ -129,15 +422,234 @@ const MOCK_BUGGIES: Buggy[] = [
     location: "Pool Bar",
     driver: "Chris P.",
     lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-05",
+    mileage: 2800,
+    assignedRequest: "REQ-009",
+    currentTask: {
+      from: "Pool Bar",
+      to: "Villa 102",
+      passengers: 2,
+    },
+    driverAvatar: getDriverAvatar("Chris P."),
   },
   {
     id: "D2",
     zone: ZoneId.D,
-    status: BuggyStatus.Idle,
-    battery: 92,
+    status: "En Route" as const,
+    battery: 78,
     location: "Dining Hall",
+    driver: "Anna K.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-04",
+    mileage: 2700,
+    assignedRequest: "REQ-010",
+    currentTask: {
+      from: "Dining Hall",
+      to: "Grand Lobby",
+      passengers: 4,
+      notes: "Family dinner",
+    },
+  },
+  {
+    id: "D3",
+    zone: ZoneId.D,
+    status: BuggyStatus.Active,
+    battery: 80,
+    location: "Restaurant",
+    driver: "Mark R.",
+    lastUpdated: "2 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-25",
+    mileage: 50,
+    assignedRequest: "REQ-011",
+    currentTask: {
+      from: "Restaurant",
+      to: "Villa 105",
+      passengers: 1,
+    },
+  },
+  {
+    id: "D4",
+    zone: ZoneId.D,
+    status: BuggyStatus.Active,
+    battery: 75,
+    location: "Cafe",
+    driver: "Tom H.",
+    lastUpdated: "3 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-03",
+    mileage: 2900,
+    assignedRequest: "REQ-012",
+    currentTask: {
+      from: "Cafe",
+      to: "Beach Area",
+      passengers: 2,
+    },
+    driverAvatar: getDriverAvatar("Tom H."),
+  },
+  {
+    id: "D5",
+    zone: ZoneId.D,
+    status: "En Route" as const,
+    battery: 72,
+    location: "Lounge",
+    driver: "Linda S.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-02",
+    mileage: 3000,
+    assignedRequest: "REQ-013",
+    currentTask: {
+      from: "Lounge",
+      to: "Villa 110",
+      passengers: 3,
+    },
+  },
+  {
+    id: "D6",
+    zone: ZoneId.D,
+    status: BuggyStatus.Active,
+    battery: 68,
+    location: "Bar Area",
+    driver: "Paul W.",
+    lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2024-01-01",
+    mileage: 3100,
+    assignedRequest: "REQ-014",
+    currentTask: {
+      from: "Bar Area",
+      to: "Dining Hall",
+      passengers: 2,
+    },
+  },
+  {
+    id: "D7",
+    zone: ZoneId.D,
+    status: BuggyStatus.Idle,
+    battery: 88,
+    location: "Pool Area",
+    driver: null,
+    lastUpdated: "12 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-26",
+    mileage: 150,
+  },
+  {
+    id: "D8",
+    zone: ZoneId.D,
+    status: BuggyStatus.Active,
+    battery: 82,
+    location: "Terrace",
+    driver: "Carol B.",
+    lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2023-12-30",
+    mileage: 3200,
+    assignedRequest: "REQ-015",
+    currentTask: {
+      from: "Terrace",
+      to: "Grand Lobby",
+      passengers: 1,
+    },
+  },
+  {
+    id: "D9",
+    zone: ZoneId.D,
+    status: "En Route" as const,
+    battery: 70,
+    location: "Garden View",
+    driver: "Frank J.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2023-12-29",
+    mileage: 3300,
+    assignedRequest: "REQ-016",
+    currentTask: {
+      from: "Garden View",
+      to: "Villa 120",
+      passengers: 2,
+    },
+  },
+  {
+    id: "D10",
+    zone: ZoneId.D,
+    status: BuggyStatus.Active,
+    battery: 76,
+    location: "Main Dining",
+    driver: "Grace L.",
+    lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2023-12-28",
+    mileage: 3400,
+    assignedRequest: "REQ-017",
+    currentTask: {
+      from: "Main Dining",
+      to: "Pool Bar",
+      passengers: 4,
+    },
+  },
+  {
+    id: "D11",
+    zone: ZoneId.D,
+    status: BuggyStatus.Idle,
+    battery: 90,
+    location: "Outdoor Seating",
+    driver: null,
+    lastUpdated: "18 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-27",
+    mileage: 80,
+  },
+  {
+    id: "D12",
+    zone: ZoneId.D,
+    status: BuggyStatus.Active,
+    battery: 74,
+    location: "Private Dining",
+    driver: "Henry M.",
+    lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2023-12-27",
+    mileage: 3500,
+    assignedRequest: "REQ-018",
+    currentTask: {
+      from: "Private Dining",
+      to: "Villa 102",
+      passengers: 2,
+    },
+  },
+  {
+    id: "D13",
+    zone: ZoneId.D,
+    status: BuggyStatus.Idle,
+    battery: 86,
+    location: "Wine Bar",
     driver: null,
     lastUpdated: "15 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-28",
+    mileage: 120,
+  },
+  {
+    id: "D14",
+    zone: ZoneId.D,
+    status: "En Route" as const,
+    battery: 69,
+    location: "Buffet Area",
+    driver: "Irene N.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2023-12-26",
+    mileage: 3600,
+    assignedRequest: "REQ-019",
+    currentTask: {
+      from: "Buffet Area",
+      to: "Grand Lobby",
+      passengers: 3,
+    },
   },
   // Zone E
   {
@@ -147,26 +659,170 @@ const MOCK_BUGGIES: Buggy[] = [
     battery: 78,
     location: "Beach Shack",
     driver: "Lisa K.",
-    lastUpdated: "8 mins ago",
+    lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-16",
+    mileage: 1400,
+    assignedRequest: "REQ-013",
+    currentTask: {
+      from: "Beach Shack",
+      to: "Villa 105",
+      passengers: 2,
+    },
+    driverAvatar: getDriverAvatar("Lisa K."),
   },
   {
     id: "E2",
     zone: ZoneId.E,
-    status: BuggyStatus.Active,
-    battery: 40,
+    status: "En Route" as const,
+    battery: 72,
     location: "Sunset Deck",
-    driver: "Tom H.",
-    lastUpdated: "12 mins ago",
+    driver: "Paul S.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-15",
+    mileage: 1300,
+    assignedRequest: "REQ-014",
+    currentTask: {
+      from: "Sunset Deck",
+      to: "Beach Area",
+      passengers: 1,
+    },
+  },
+  {
+    id: "E3",
+    zone: ZoneId.E,
+    status: BuggyStatus.Active,
+    battery: 75,
+    location: "Beach Area",
+    driver: "Karen M.",
+    lastUpdated: "1 min ago",
+    year: 2024,
+    lastServiced: "2024-01-29",
+    mileage: 250,
+    assignedRequest: "REQ-020",
+    currentTask: {
+      from: "Beach Area",
+      to: "Pool Bar",
+      passengers: 3,
+    },
+  },
+  {
+    id: "E4",
+    zone: ZoneId.E,
+    status: BuggyStatus.Active,
+    battery: 68,
+    location: "Water Sports",
+    driver: "Oliver T.",
+    lastUpdated: "3 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-14",
+    mileage: 1200,
+    assignedRequest: "REQ-021",
+    currentTask: {
+      from: "Water Sports",
+      to: "Grand Lobby",
+      passengers: 2,
+    },
+  },
+  {
+    id: "E5",
+    zone: ZoneId.E,
+    status: BuggyStatus.Idle,
+    battery: 88,
+    location: "Pool Area",
+    driver: null,
+    lastUpdated: "20 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-30",
+    mileage: 180,
+  },
+  {
+    id: "E6",
+    zone: ZoneId.E,
+    status: "En Route" as const,
+    battery: 70,
+    location: "Recreation Zone",
+    driver: "Patricia V.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-13",
+    mileage: 1100,
+    assignedRequest: "REQ-014",
+    currentTask: {
+      from: "Recreation Zone",
+      to: "Villa 110",
+      passengers: 4,
+      notes: "Group activity",
+    },
   },
   // Zone F
   {
     id: "F1",
     zone: ZoneId.F,
     status: BuggyStatus.Active,
-    battery: 60,
+    battery: 76,
     location: "Banquet Hall",
     driver: "David B.",
-    lastUpdated: "4 mins ago",
+    lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-12",
+    mileage: 900,
+    assignedRequest: "REQ-015",
+    currentTask: {
+      from: "Banquet Hall",
+      to: "Grand Lobby",
+      passengers: 2,
+    },
+    driverAvatar: getDriverAvatar("David B."),
+  },
+  {
+    id: "F2",
+    zone: ZoneId.F,
+    status: "En Route" as const,
+    battery: 73,
+    location: "Conference Room",
+    driver: "Steve W.",
+    lastUpdated: "Just now",
+    year: 2023,
+    lastServiced: "2024-01-11",
+    mileage: 800,
+    assignedRequest: "REQ-015",
+    currentTask: {
+      from: "Conference Room",
+      to: "Villa 102",
+      passengers: 1,
+    },
+  },
+  {
+    id: "F3",
+    zone: ZoneId.F,
+    status: BuggyStatus.Active,
+    battery: 68,
+    location: "Event Space",
+    driver: "Rachel T.",
+    lastUpdated: "1 min ago",
+    year: 2024,
+    lastServiced: "2024-01-31",
+    mileage: 70,
+    assignedRequest: "REQ-016",
+    currentTask: {
+      from: "Event Space",
+      to: "Dining Hall",
+      passengers: 3,
+    },
+  },
+  {
+    id: "F4",
+    zone: ZoneId.F,
+    status: BuggyStatus.Idle,
+    battery: 85,
+    location: "Ballroom",
+    driver: null,
+    lastUpdated: "25 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-10",
+    mileage: 700,
   },
 ];
 
@@ -191,7 +847,280 @@ const ZONES = [
 
 // --- COMPONENTS ---
 
+// Buggy category type
+type BuggyCategory =
+  | "Available"
+  | "Active/En Route"
+  | "On Break/Charging"
+  | "Needs Maintenance";
+
+// Categorize buggy based on status and properties
+const categorizeBuggy = (buggy: Buggy): BuggyCategory => {
+  if (buggy.status === BuggyStatus.Maintenance) {
+    return "Needs Maintenance";
+  }
+  if (
+    buggy.status === BuggyStatus.Charging ||
+    (buggy.status === BuggyStatus.Idle && buggy.breakReason)
+  ) {
+    return "On Break/Charging";
+  }
+  if (buggy.status === BuggyStatus.Active || buggy.status === "En Route") {
+    return "Active/En Route";
+  }
+  return "Available";
+};
+
+// Get driver info helper (lookup by name)
+const getDriverInfo = (driverName: string | null) => {
+  if (!driverName) return null;
+  // In a real app, this would lookup from MOCK_DRIVERS
+  // For now, return basic info with avatar
+  return {
+    name: driverName,
+    avatar: getDriverAvatar(driverName) || "https://i.pravatar.cc/150?img=1",
+  };
+};
+
+// Get status dot color
+const getStatusDotColor = (category: BuggyCategory): string => {
+  switch (category) {
+    case "Available":
+      return "#61b5ff"; // Blue
+    case "Active/En Route":
+      return "#65d686"; // Green
+    case "On Break/Charging":
+      return "#ffdd63"; // Yellow
+    case "Needs Maintenance":
+      return "#ff5f56"; // Red
+    default:
+      return "#dfe6f2";
+  }
+};
+
+// Get battery bar color
+const getBatteryColor = (battery: number): string => {
+  if (battery > 50) return "bg-green-500";
+  if (battery > 20) return "bg-yellow-500";
+  return "bg-red-500";
+};
+
+// BuggyCard Component
+const BuggyCard: React.FC<{ buggy: Buggy }> = ({ buggy }) => {
+  const category = categorizeBuggy(buggy);
+  const statusDotColor = getStatusDotColor(category);
+  const driverInfo = getDriverInfo(buggy.driver);
+
+  return (
+    <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+      {/* Header: Buggy ID with status dot */}
+      <div className="flex items-start justify-between mb-3">
+        <div>
+          <h3 className="text-lg font-manrope font-bold text-[#0f3460]">
+            {buggy.id}
+          </h3>
+          <p className="text-xs text-slate-500 font-inter mt-0.5">
+            Electric Buggy • Year {buggy.year}
+          </p>
+        </div>
+        <div
+          className="w-3 h-3 rounded-full"
+          style={{ backgroundColor: statusDotColor }}
+        />
+      </div>
+
+      {/* Battery Section */}
+      <div className="mb-4">
+        <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center gap-2">
+            <Battery size={14} className="text-slate-600" />
+            <span className="text-xs font-semibold text-slate-600">
+              Battery
+            </span>
+          </div>
+          <span className="text-sm font-bold text-slate-900">
+            {buggy.battery}%
+          </span>
+        </div>
+        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all ${getBatteryColor(
+              buggy.battery
+            )}`}
+            style={{ width: `${buggy.battery}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Driver Info (if assigned) */}
+      {driverInfo && (
+        <div className="flex items-center gap-3 mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100">
+          <img
+            src={driverInfo.avatar}
+            alt={driverInfo.name}
+            className="w-10 h-10 rounded-full object-cover border-2 border-slate-200"
+          />
+          <div>
+            <p className="text-sm font-semibold text-slate-900">
+              {driverInfo.name}
+            </p>
+            <p className="text-xs text-slate-500">Assigned Driver</p>
+          </div>
+        </div>
+      )}
+
+      {/* Category-specific content */}
+      {category === "Available" && (
+        <>
+          {/* Detail rows */}
+          <div className="space-y-2 mb-4">
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Calendar size={14} />
+              <span>Last Serviced: {buggy.lastServiced}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Car size={14} />
+              <span>Mileage: {buggy.mileage} km</span>
+            </div>
+          </div>
+          {/* CTA */}
+          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm">
+            {buggy.driver ? "Assign Task" : "Assign Driver"}
+          </button>
+        </>
+      )}
+
+      {category === "Active/En Route" && (
+        <>
+          {buggy.currentTask && (
+            <div className="mb-4 space-y-3">
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin size={14} className="text-slate-600" />
+                  <span className="text-xs font-semibold text-slate-600 uppercase">
+                    Current Task
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-sm font-medium text-slate-800">
+                    {buggy.currentTask.from}
+                  </span>
+                  <ArrowRight size={14} className="text-slate-400" />
+                  <span className="text-sm font-medium text-slate-800">
+                    {buggy.currentTask.to}
+                  </span>
+                </div>
+                <div className="flex items-center gap-4 text-xs text-slate-600">
+                  <div className="flex items-center gap-1">
+                    <Users size={12} />
+                    <span>{buggy.currentTask.passengers} passengers</span>
+                  </div>
+                </div>
+                {buggy.currentTask.notes && (
+                  <p className="text-xs text-slate-500 mt-2 italic">
+                    {buggy.currentTask.notes}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="px-2 py-1 rounded-full text-xs font-bold border"
+                  style={{
+                    backgroundColor: statusDotColor + "20",
+                    color: statusDotColor,
+                    borderColor: statusDotColor,
+                  }}
+                >
+                  {buggy.status === "En Route"
+                    ? "Heading to Pickup"
+                    : "On Trip"}
+                </span>
+              </div>
+            </div>
+          )}
+          {/* Detail rows */}
+          <div className="space-y-2 mb-4">
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Calendar size={14} />
+              <span>Last Serviced: {buggy.lastServiced}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Car size={14} />
+              <span>Mileage: {buggy.mileage} km</span>
+            </div>
+          </div>
+          {/* CTA */}
+          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm">
+            View Trip Details
+          </button>
+        </>
+      )}
+
+      {category === "On Break/Charging" && (
+        <>
+          {buggy.breakReason && (
+            <div className="mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100">
+              <div className="flex items-center gap-2">
+                <Zap size={14} className="text-slate-600" />
+                <span className="text-sm font-semibold text-slate-800">
+                  {buggy.breakReason}
+                </span>
+              </div>
+            </div>
+          )}
+          {/* Detail rows */}
+          <div className="space-y-2 mb-4">
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Calendar size={14} />
+              <span>Last Serviced: {buggy.lastServiced}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Car size={14} />
+              <span>Mileage: {buggy.mileage} km</span>
+            </div>
+          </div>
+          {/* CTA */}
+          <button className="w-full py-2.5 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors text-sm">
+            View Details
+          </button>
+        </>
+      )}
+
+      {category === "Needs Maintenance" && (
+        <>
+          {buggy.issueType && (
+            <div className="mb-4 p-3 bg-red-50 rounded-lg border border-red-200">
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={14} className="text-red-600" />
+                <span className="text-sm font-semibold text-red-800">
+                  {buggy.issueType}
+                </span>
+              </div>
+            </div>
+          )}
+          {/* Detail rows */}
+          <div className="space-y-2 mb-4">
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Calendar size={14} />
+              <span>Last Serviced: {buggy.lastServiced}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <Car size={14} />
+              <span>Mileage: {buggy.mileage} km</span>
+            </div>
+          </div>
+          {/* CTA */}
+          <button className="w-full py-2.5 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors text-sm">
+            Mark Fixed
+          </button>
+        </>
+      )}
+    </div>
+  );
+};
+
 export const Buggies: React.FC = () => {
+  const { activeRole, supervisorAssignedZone } = useRole();
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [selectedZone, setSelectedZone] = useState<string>("All Zones");
   const [isZoneDropdownOpen, setIsZoneDropdownOpen] = useState(false);
@@ -229,8 +1158,18 @@ export const Buggies: React.FC = () => {
     );
   };
 
+  // Apply zone filtering for supervisors
+  const baseBuggies = useMemo(() => {
+    if (activeRole === "zone_supervisor" && supervisorAssignedZone) {
+      return MOCK_BUGGIES.filter(
+        (buggy) => buggy.zone === supervisorAssignedZone
+      );
+    }
+    return MOCK_BUGGIES;
+  }, [activeRole, supervisorAssignedZone]);
+
   const filteredBuggies = useMemo(() => {
-    return MOCK_BUGGIES.filter((buggy) => {
+    return baseBuggies.filter((buggy) => {
       // 1. Search Filter
       const matchesSearch =
         buggy.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -239,9 +1178,11 @@ export const Buggies: React.FC = () => {
 
       if (!matchesSearch) return false;
 
-      // 2. Zone Filter from dropdown
+      // 2. Zone Filter from dropdown (only if not supervisor)
       const zoneMatch =
-        selectedZone === "All Zones"
+        activeRole === "zone_supervisor"
+          ? true // Supervisors already filtered by assigned zone
+          : selectedZone === "All Zones"
           ? true
           : `Zone ${buggy.zone}` === selectedZone;
 
@@ -254,9 +1195,25 @@ export const Buggies: React.FC = () => {
 
       return zoneMatch && statusMatch;
     });
-  }, [activeFilters, searchQuery, selectedZone]);
+  }, [activeFilters, searchQuery, selectedZone, baseBuggies, activeRole]);
 
-  // Group by Zone
+  // Group by Category (for supervisor card view)
+  const groupedByCategory = useMemo(() => {
+    const groups: Record<BuggyCategory, Buggy[]> = {
+      Available: [],
+      "Active/En Route": [],
+      "On Break/Charging": [],
+      "Needs Maintenance": [],
+    };
+
+    filteredBuggies.forEach((buggy) => {
+      const category = categorizeBuggy(buggy);
+      groups[category].push(buggy);
+    });
+    return groups;
+  }, [filteredBuggies]);
+
+  // Group by Zone (for non-supervisor table view)
   const groupedBuggies = useMemo(() => {
     const groups: Record<string, Buggy[]> = {};
     Object.values(ZoneId).forEach((z) => (groups[z] = []));
@@ -425,161 +1382,216 @@ export const Buggies: React.FC = () => {
           )}
         </div>
 
-        {/* 3. GROUPED TABLE */}
+        {/* 3. BUGGY CARDS (Supervisor) or TABLE (Operations Manager) */}
         <div className="flex-1 overflow-y-auto pr-2 pb-10 space-y-6">
-          {Object.keys(groupedBuggies).map((zone) => {
-            const buggies = groupedBuggies[zone];
-            if (buggies.length === 0) return null;
+          {activeRole === "zone_supervisor" ? (
+            // Card Grid View for Supervisors
+            <>
+              {Object.entries(groupedByCategory).map(([category, buggies]) => {
+                if (buggies.length === 0) return null;
 
-            return (
-              <div
-                key={zone}
-                className="animate-in fade-in slide-in-from-bottom-4 duration-500"
-              >
-                {/* Zone Header */}
-                <div className="flex items-center justify-between mb-3 px-1">
-                  <div className="flex items-center gap-3">
-                    <h3 className="text-lg font-manrope font-bold text-[#0f3460]">
-                      Zone {zone}
-                    </h3>
-                    <div className="h-px flex-1 bg-slate-200 w-32"></div>
-                    <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                      {buggies.length} Buggies
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => selectAllInZone(zone)}
-                    className="text-xs font-semibold text-[#0f3460] hover:text-[#efc07b] transition-colors"
+                return (
+                  <div
+                    key={category}
+                    className="animate-in fade-in slide-in-from-bottom-4 duration-500"
                   >
-                    Select Zone
-                  </button>
-                </div>
+                    {/* Category Header */}
+                    <div className="flex items-center gap-3 mb-4 px-1">
+                      <h3 className="text-lg font-manrope font-bold text-[#0f3460]">
+                        {category}
+                      </h3>
+                      <div className="h-px flex-1 bg-slate-200"></div>
+                      <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                        {buggies.length}{" "}
+                        {buggies.length === 1 ? "Buggy" : "Buggies"}
+                      </span>
+                    </div>
 
-                {/* Buggy Rows */}
-                <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                  {/* Table Header */}
-                  <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
-                    <div className="col-span-1"></div>
-                    <div className="col-span-2">Buggy</div>
-                    <div className="col-span-1">Battery</div>
-                    <div className="col-span-3">Location</div>
-                    <div className="col-span-2">Driver</div>
-                    <div className="col-span-1">Zone</div>
-                    <div className="col-span-2">Last Updated</div>
+                    {/* Card Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {buggies.map((buggy) => (
+                        <BuggyCard key={buggy.id} buggy={buggy} />
+                      ))}
+                    </div>
                   </div>
-                  {buggies.map((buggy, idx) => {
-                    const isSelected = selectedIds.includes(buggy.id);
-                    const statusColor = getStatusColor(buggy.status);
+                );
+              })}
 
-                    return (
-                      <div
-                        key={buggy.id}
-                        onClick={() => toggleSelection(buggy.id)}
-                        className={`
-                          grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
-                          ${isSelected ? "bg-slate-50" : "hover:bg-slate-50"}
-                        `}
+              {filteredBuggies.length === 0 && (
+                <div className="flex flex-col items-center justify-center h-64 text-slate-400">
+                  <Search size={48} className="mb-4 opacity-50" />
+                  <p className="text-lg font-semibold">No buggies found</p>
+                  <p className="text-sm">
+                    Try adjusting your filters or search query.
+                  </p>
+                </div>
+              )}
+            </>
+          ) : (
+            // Table View for Operations Manager
+            <>
+              {Object.keys(groupedBuggies).map((zone) => {
+                const buggies = groupedBuggies[zone];
+                if (buggies.length === 0) return null;
+
+                return (
+                  <div
+                    key={zone}
+                    className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+                  >
+                    {/* Zone Header */}
+                    <div className="flex items-center justify-between mb-3 px-1">
+                      <div className="flex items-center gap-3">
+                        <h3 className="text-lg font-manrope font-bold text-[#0f3460]">
+                          Zone {zone}
+                        </h3>
+                        <div className="h-px flex-1 bg-slate-200 w-32"></div>
+                        <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                          {buggies.length} Buggies
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => selectAllInZone(zone)}
+                        className="text-xs font-semibold text-[#0f3460] hover:text-[#efc07b] transition-colors"
                       >
-                        {/* Checkbox */}
-                        <div className="col-span-1 flex items-center">
-                          {isSelected ? (
-                            <CheckSquare className="text-[#efc07b]" size={20} />
-                          ) : (
-                            <Square
-                              className="text-slate-300 group-hover:text-slate-400"
-                              size={20}
-                            />
-                          )}
-                        </div>
+                        Select Zone
+                      </button>
+                    </div>
 
-                        {/* Buggy ID */}
-                        <div className="col-span-2 flex items-center">
-                          <div>
-                            <div className="font-manrope font-bold text-slate-900">
-                              {buggy.id}
+                    {/* Buggy Rows */}
+                    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                      {/* Table Header */}
+                      <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                        <div className="col-span-1"></div>
+                        <div className="col-span-2">Buggy</div>
+                        <div className="col-span-1">Battery</div>
+                        <div className="col-span-3">Location</div>
+                        <div className="col-span-2">Driver</div>
+                        <div className="col-span-1">Zone</div>
+                        <div className="col-span-2">Last Updated</div>
+                      </div>
+                      {buggies.map((buggy, idx) => {
+                        const isSelected = selectedIds.includes(buggy.id);
+                        const statusColor = getStatusColor(buggy.status);
+
+                        return (
+                          <div
+                            key={buggy.id}
+                            onClick={() => toggleSelection(buggy.id)}
+                            className={`
+                              grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-0 cursor-pointer transition-colors group
+                              ${
+                                isSelected ? "bg-slate-50" : "hover:bg-slate-50"
+                              }
+                            `}
+                          >
+                            {/* Checkbox */}
+                            <div className="col-span-1 flex items-center">
+                              {isSelected ? (
+                                <CheckSquare
+                                  className="text-[#efc07b]"
+                                  size={20}
+                                />
+                              ) : (
+                                <Square
+                                  className="text-slate-300 group-hover:text-slate-400"
+                                  size={20}
+                                />
+                              )}
                             </div>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <div
-                                className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: statusColor }}
-                              />
-                              <span className="text-xs font-medium text-slate-500">
-                                {buggy.status}
+
+                            {/* Buggy ID */}
+                            <div className="col-span-2 flex items-center">
+                              <div>
+                                <div className="font-manrope font-bold text-slate-900">
+                                  {buggy.id}
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <div
+                                    className="w-2 h-2 rounded-full"
+                                    style={{ backgroundColor: statusColor }}
+                                  />
+                                  <span className="text-xs font-medium text-slate-500">
+                                    {buggy.status}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Battery */}
+                            <div className="col-span-1 flex items-center">
+                              <div className="flex items-center gap-1">
+                                <Battery
+                                  size={14}
+                                  className={
+                                    buggy.battery < 20
+                                      ? "text-orange-500"
+                                      : "text-slate-400"
+                                  }
+                                />
+                                <span
+                                  className={`text-sm font-semibold ${
+                                    buggy.battery < 20
+                                      ? "text-orange-600"
+                                      : "text-slate-700"
+                                  }`}
+                                >
+                                  {buggy.battery}%
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Location */}
+                            <div className="col-span-3 flex items-center">
+                              <span className="text-sm font-medium text-slate-800 truncate">
+                                {buggy.location}
+                              </span>
+                            </div>
+
+                            {/* Driver */}
+                            <div className="col-span-2 flex items-center">
+                              <span
+                                className={`text-sm font-medium ${
+                                  buggy.driver
+                                    ? "text-slate-800"
+                                    : "text-slate-400"
+                                }`}
+                              >
+                                {buggy.driver || "—"}
+                              </span>
+                            </div>
+
+                            {/* Zone */}
+                            <div className="col-span-1 flex items-center">
+                              <span className="text-sm font-medium text-slate-600">
+                                {buggy.zone}
+                              </span>
+                            </div>
+
+                            {/* Last Updated */}
+                            <div className="col-span-2 flex items-center">
+                              <span className="text-xs text-slate-400">
+                                {buggy.lastUpdated}
                               </span>
                             </div>
                           </div>
-                        </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
 
-                        {/* Battery */}
-                        <div className="col-span-1 flex items-center">
-                          <div className="flex items-center gap-1">
-                            <Battery
-                              size={14}
-                              className={
-                                buggy.battery < 20
-                                  ? "text-orange-500"
-                                  : "text-slate-400"
-                              }
-                            />
-                            <span
-                              className={`text-sm font-semibold ${
-                                buggy.battery < 20
-                                  ? "text-orange-600"
-                                  : "text-slate-700"
-                              }`}
-                            >
-                              {buggy.battery}%
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Location */}
-                        <div className="col-span-3 flex items-center">
-                          <span className="text-sm font-medium text-slate-800 truncate">
-                            {buggy.location}
-                          </span>
-                        </div>
-
-                        {/* Driver */}
-                        <div className="col-span-2 flex items-center">
-                          <span
-                            className={`text-sm font-medium ${
-                              buggy.driver ? "text-slate-800" : "text-slate-400"
-                            }`}
-                          >
-                            {buggy.driver || "—"}
-                          </span>
-                        </div>
-
-                        {/* Zone */}
-                        <div className="col-span-1 flex items-center">
-                          <span className="text-sm font-medium text-slate-600">
-                            {buggy.zone}
-                          </span>
-                        </div>
-
-                        {/* Last Updated */}
-                        <div className="col-span-2 flex items-center">
-                          <span className="text-xs text-slate-400">
-                            {buggy.lastUpdated}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+              {filteredBuggies.length === 0 && (
+                <div className="flex flex-col items-center justify-center h-64 text-slate-400">
+                  <Search size={48} className="mb-4 opacity-50" />
+                  <p className="text-lg font-semibold">No buggies found</p>
+                  <p className="text-sm">
+                    Try adjusting your filters or search query.
+                  </p>
                 </div>
-              </div>
-            );
-          })}
-
-          {filteredBuggies.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-              <Search size={48} className="mb-4 opacity-50" />
-              <p className="text-lg font-semibold">No buggies found</p>
-              <p className="text-sm">
-                Try adjusting your filters or search query.
-              </p>
-            </div>
+              )}
+            </>
           )}
         </div>
       </div>

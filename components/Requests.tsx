@@ -18,6 +18,10 @@ import {
   Shield,
   Edit,
   ChevronDown,
+  Plus,
+  Minus,
+  ArrowRight,
+  Users,
 } from "lucide-react";
 import {
   ZoneId,
@@ -25,9 +29,11 @@ import {
   RequestPriority,
   RequestRaisedBy,
   Request,
+  BuggyStatus,
 } from "../types";
 import { useRole } from "../contexts/RoleContext";
 import { filterRequestsByZone } from "../utils/zoneFilters";
+import { ZONE_STOPS } from "../utils/constants";
 
 // --- MOCK DATA ---
 
@@ -583,6 +589,263 @@ const ZONES = [
   "Zone F",
 ];
 
+// Simplified Buggy interface for Requests page
+interface BuggyInfo {
+  id: string;
+  zone: ZoneId;
+  status: BuggyStatus | "En Route";
+  location: string;
+  driver: string | null;
+  assignedRequest?: string | null;
+}
+
+// Mock buggy data for supervisor's zone (simplified)
+const getZoneBuggies = (zone: ZoneId | null): BuggyInfo[] => {
+  if (!zone) return [];
+
+  // Simplified buggy data - in production this would come from API/context
+  const allBuggies: BuggyInfo[] = [
+    // Zone A
+    {
+      id: "A1",
+      zone: ZoneId.A,
+      status: BuggyStatus.Active,
+      location: "Grand Lobby",
+      driver: "John D.",
+      assignedRequest: "REQ-001",
+    },
+    {
+      id: "A2",
+      zone: ZoneId.A,
+      status: "En Route" as const,
+      location: "Arrival Porch",
+      driver: "Sarah M.",
+      assignedRequest: "REQ-002",
+    },
+    {
+      id: "A4",
+      zone: ZoneId.A,
+      status: BuggyStatus.Idle,
+      location: "Concierge",
+      driver: null,
+    },
+    // Zone B
+    {
+      id: "B1",
+      zone: ZoneId.B,
+      status: BuggyStatus.Active,
+      location: "Villa 102",
+      driver: "Alex R.",
+      assignedRequest: "REQ-005",
+    },
+    {
+      id: "B2",
+      zone: ZoneId.B,
+      status: BuggyStatus.Charging,
+      location: "North Station",
+      driver: null,
+    },
+    {
+      id: "B4",
+      zone: ZoneId.B,
+      status: BuggyStatus.Idle,
+      location: "Villa Junction",
+      driver: null,
+    },
+    {
+      id: "B5",
+      zone: ZoneId.B,
+      status: BuggyStatus.Idle,
+      location: "Villa 125",
+      driver: null,
+    },
+    {
+      id: "B8",
+      zone: ZoneId.B,
+      status: BuggyStatus.Idle,
+      location: "Villa 125",
+      driver: null,
+    },
+    // Zone C
+    {
+      id: "C1",
+      zone: ZoneId.C,
+      status: BuggyStatus.Active,
+      location: "Lagoon View",
+      driver: "Emily W.",
+      assignedRequest: "REQ-007",
+    },
+    {
+      id: "C5",
+      zone: ZoneId.C,
+      status: BuggyStatus.Idle,
+      location: "Villa 207",
+      driver: null,
+    },
+    {
+      id: "C8",
+      zone: ZoneId.C,
+      status: BuggyStatus.Idle,
+      location: "Villa 215",
+      driver: null,
+    },
+    // Zone D
+    {
+      id: "D1",
+      zone: ZoneId.D,
+      status: BuggyStatus.Active,
+      location: "Pool Bar",
+      driver: "Chris P.",
+      assignedRequest: "REQ-009",
+    },
+    {
+      id: "D7",
+      zone: ZoneId.D,
+      status: BuggyStatus.Idle,
+      location: "Pool Area",
+      driver: null,
+    },
+    {
+      id: "D11",
+      zone: ZoneId.D,
+      status: BuggyStatus.Idle,
+      location: "Outdoor Seating",
+      driver: null,
+    },
+    {
+      id: "D13",
+      zone: ZoneId.D,
+      status: BuggyStatus.Idle,
+      location: "Wine Bar",
+      driver: null,
+    },
+    // Zone E
+    {
+      id: "E1",
+      zone: ZoneId.E,
+      status: BuggyStatus.Active,
+      location: "Beach Shack",
+      driver: "Lisa K.",
+      assignedRequest: "REQ-013",
+    },
+    {
+      id: "E5",
+      zone: ZoneId.E,
+      status: BuggyStatus.Idle,
+      location: "Pool Area",
+      driver: null,
+    },
+    // Zone F
+    {
+      id: "F1",
+      zone: ZoneId.F,
+      status: BuggyStatus.Active,
+      location: "Banquet Hall",
+      driver: "David B.",
+      assignedRequest: "REQ-015",
+    },
+    {
+      id: "F4",
+      zone: ZoneId.F,
+      status: BuggyStatus.Idle,
+      location: "Ballroom",
+      driver: null,
+    },
+  ];
+
+  return allBuggies.filter((buggy) => buggy.zone === zone);
+};
+
+// Helper: Get available buggies for a zone (Idle or Active without assignedRequest)
+export const getAvailableBuggies = (zone: ZoneId | null): BuggyInfo[] => {
+  if (!zone) return [];
+  return getZoneBuggies(zone).filter(
+    (buggy) =>
+      buggy.status === BuggyStatus.Idle ||
+      (buggy.status === BuggyStatus.Active && !buggy.assignedRequest)
+  );
+};
+
+// Helper: Get driver from buggy ID
+export const getDriverFromBuggy = (buggyId: string | null): string | null => {
+  if (!buggyId) return null;
+  const allBuggies = [
+    ...getZoneBuggies(ZoneId.A),
+    ...getZoneBuggies(ZoneId.B),
+    ...getZoneBuggies(ZoneId.C),
+    ...getZoneBuggies(ZoneId.D),
+    ...getZoneBuggies(ZoneId.E),
+    ...getZoneBuggies(ZoneId.F),
+  ];
+  const buggy = allBuggies.find((b) => b.id === buggyId);
+  return buggy?.driver || null;
+};
+
+// Helper: Calculate ETA based on buggy location and pickup location
+export const calculateETA = (
+  _buggyLocation: string,
+  _pickupLocation: string,
+  fromZone: ZoneId,
+  toZone: ZoneId
+): number => {
+  // Simple zone-based calculation
+  // Same zone: 2-3 min
+  // Adjacent zones: 4-5 min
+  // Far zones: 6-8 min
+
+  if (fromZone === toZone) {
+    return 3; // Same zone
+  }
+
+  // Zone adjacency map (simplified)
+  const adjacentZones: Record<ZoneId, ZoneId[]> = {
+    [ZoneId.A]: [ZoneId.B, ZoneId.D],
+    [ZoneId.B]: [ZoneId.A, ZoneId.C],
+    [ZoneId.C]: [ZoneId.B, ZoneId.D],
+    [ZoneId.D]: [ZoneId.A, ZoneId.C, ZoneId.E],
+    [ZoneId.E]: [ZoneId.D, ZoneId.F],
+    [ZoneId.F]: [ZoneId.E],
+  };
+
+  const fromAdjacent = adjacentZones[fromZone] || [];
+  if (fromAdjacent.includes(toZone)) {
+    return 5; // Adjacent zones
+  }
+
+  return 7; // Far zones
+};
+
+// Helper: Find nearest available buggy for emergency
+export const findNearestAvailableBuggy = (
+  pickupZone: ZoneId,
+  supervisorZone: ZoneId | null
+): BuggyInfo | null => {
+  // First try supervisor's zone
+  if (supervisorZone) {
+    const zoneBuggies = getAvailableBuggies(supervisorZone);
+    if (zoneBuggies.length > 0) {
+      return zoneBuggies[0];
+    }
+  }
+
+  // Then try pickup zone
+  const pickupBuggies = getAvailableBuggies(pickupZone);
+  if (pickupBuggies.length > 0) {
+    return pickupBuggies[0];
+  }
+
+  // Then try all zones
+  const allZones = [ZoneId.A, ZoneId.B, ZoneId.C, ZoneId.D, ZoneId.E, ZoneId.F];
+  for (const zone of allZones) {
+    const buggies = getAvailableBuggies(zone);
+    if (buggies.length > 0) {
+      return buggies[0];
+    }
+  }
+
+  return null;
+};
+
 // Urgency priority for sorting Pending requests
 const getUrgencyPriority = (raisedBy: RequestRaisedBy): number => {
   switch (raisedBy) {
@@ -684,23 +947,6 @@ const getRequestIcon = (raisedBy: RequestRaisedBy) => {
   }
 };
 
-const getStatusColor = (status: RequestStatus): string => {
-  switch (status) {
-    case RequestStatus.Pending:
-      return "#4C6EF5"; // Steel Blue
-    case RequestStatus.Assigned:
-      return "#61b5ff"; // Blue
-    case RequestStatus.EnRoute:
-      return "#65d686"; // Green
-    case RequestStatus.Completed:
-      return "#65d686"; // Green
-    case RequestStatus.Cancelled:
-      return "#94a3b8"; // Grey
-    default:
-      return "#dfe6f2";
-  }
-};
-
 const getStatusIcon = (status: RequestStatus) => {
   switch (status) {
     case RequestStatus.Pending:
@@ -718,6 +964,1401 @@ const getStatusIcon = (status: RequestStatus) => {
   }
 };
 
+// Get status color
+const getStatusColor = (status: RequestStatus): string => {
+  switch (status) {
+    case RequestStatus.Pending:
+      return "#ffdd63"; // Yellow/Orange
+    case RequestStatus.Assigned:
+      return "#61b5ff"; // Blue
+    case RequestStatus.EnRoute:
+      return "#65d686"; // Green
+    case RequestStatus.Completed:
+      return "#94a3b8"; // Gray
+    case RequestStatus.Cancelled:
+      return "#ff5f56"; // Red
+    default:
+      return "#dfe6f2";
+  }
+};
+
+// Get priority color
+const getPriorityColor = (priority: RequestPriority): string => {
+  switch (priority) {
+    case RequestPriority.Normal:
+      return "#94a3b8"; // Gray
+    case RequestPriority.VIP:
+      return "#f97316"; // Orange (High)
+    case RequestPriority.Critical:
+      return "#ff5f56"; // Red (Urgent)
+    default:
+      return "#94a3b8";
+  }
+};
+
+// RequestCard Component - Exact structure match
+interface RequestCardProps {
+  requestNumber: string;
+  guestName: string;
+  guestType: "guest" | "vip";
+  priority: "normal" | "high" | "urgent";
+  status: "pending" | "assigned" | "en_route" | "completed";
+  fromLabel: string;
+  toLabel: string;
+  passengers: number;
+  createdAt: string; // e.g., "2 mins ago"
+  buggyLabel?: string;
+  driverLabel?: string;
+  isSelected?: boolean;
+  onClick?: () => void;
+  onAssignClick?: () => void;
+  onAbortClick?: () => void;
+}
+
+const RequestCard: React.FC<RequestCardProps> = ({
+  requestNumber,
+  guestName,
+  guestType,
+  priority,
+  status,
+  fromLabel,
+  toLabel,
+  passengers,
+  createdAt,
+  buggyLabel,
+  driverLabel,
+  isSelected = false,
+  onClick,
+  onAssignClick,
+  onAbortClick,
+}) => {
+  const StatusIcon = getStatusIcon(status as RequestStatus);
+  const statusColor = getStatusColor(status as RequestStatus);
+  const priorityColor = getPriorityColor(
+    priority === "high"
+      ? RequestPriority.VIP
+      : priority === "urgent"
+      ? RequestPriority.Critical
+      : RequestPriority.Normal
+  );
+
+  // Format time ago
+  const formatTimeAgo = (timeStr: string) => {
+    if (timeStr.includes("ago") || timeStr.includes("min")) {
+      return timeStr;
+    }
+    return timeStr;
+  };
+
+  // Get status pill label
+  const getStatusLabel = () => {
+    switch (status) {
+      case "pending":
+        return "Pending";
+      case "assigned":
+        return "Assigned";
+      case "en_route":
+        return "En Route";
+      case "completed":
+        return "Completed";
+      default:
+        return status;
+    }
+  };
+
+  // Get status pill color
+  const getStatusPillColor = () => {
+    switch (status) {
+      case "pending":
+        return "#ffdd63"; // Yellow
+      case "assigned":
+        return "#61b5ff"; // Blue
+      case "en_route":
+        return "#65d686"; // Green
+      case "completed":
+        return "#94a3b8"; // Grey
+      default:
+        return "#dfe6f2";
+    }
+  };
+
+  return (
+    <div
+      onClick={onClick}
+      className={`bg-white rounded-xl p-4 border transition-all cursor-pointer ${
+        isSelected
+          ? "border-[#3b82f6] border-2 shadow-md"
+          : "border-slate-200 shadow-sm hover:shadow-md"
+      } ${status === "completed" ? "opacity-75" : ""}`}
+    >
+      {/* Top Row: REQ-xxx (left) + Status pill (right) */}
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs font-semibold text-slate-500 uppercase font-inter">
+          {requestNumber}
+        </span>
+        <div
+          className="px-2 py-0.5 rounded-full text-xs font-semibold border flex items-center gap-1.5"
+          style={{
+            backgroundColor: getStatusPillColor() + "20",
+            color: getStatusPillColor(),
+            borderColor: getStatusPillColor(),
+          }}
+        >
+          <StatusIcon size={12} />
+          <span>{getStatusLabel()}</span>
+        </div>
+      </div>
+
+      {/* Second Row: Guest name + Tags (Guest/VIP) + Priority tag */}
+      <div className="flex items-center gap-2 mb-3 flex-wrap">
+        <h3 className="text-base font-manrope font-bold text-[#0f3460]">
+          {guestName || "N/A"}
+        </h3>
+        <span
+          className={`px-2 py-0.5 rounded-full text-xs font-semibold border flex-shrink-0 ${
+            guestType === "vip"
+              ? "bg-yellow-100 text-yellow-700 border-yellow-300"
+              : "bg-slate-100 text-slate-600 border-slate-300"
+          }`}
+        >
+          {guestType === "vip" ? "VIP" : "Guest"}
+        </span>
+        <span
+          className="px-2 py-0.5 rounded-full text-xs font-semibold border flex-shrink-0"
+          style={{
+            backgroundColor: priorityColor + "20",
+            color: priorityColor,
+            borderColor: priorityColor,
+          }}
+        >
+          {priority === "high"
+            ? "High"
+            : priority === "urgent"
+            ? "Urgent"
+            : "Normal"}
+        </span>
+      </div>
+
+      {/* Third Row: 👤 passenger count */}
+      <div className="flex items-center gap-1 mb-3 text-sm text-slate-700">
+        <Users size={14} className="text-slate-500" />
+        <span>
+          {passengers} passenger{passengers !== 1 ? "s" : ""}
+        </span>
+      </div>
+
+      {/* Fourth Row: From: <location> → To: <location> */}
+      <div className="flex items-center gap-2 text-sm text-slate-700 mb-3">
+        <span className="font-medium">From:</span>
+        <span className="font-semibold">{fromLabel}</span>
+        <ArrowRight size={14} className="text-slate-400 flex-shrink-0" />
+        <span className="font-medium">To:</span>
+        <span className="font-semibold truncate">{toLabel}</span>
+      </div>
+
+      {/* Bottom Row: Timestamp + CTA buttons (bottom-right) */}
+      <div className="flex items-center justify-between mt-4">
+        <div className="flex items-center gap-1 text-xs text-slate-500">
+          <Clock size={12} />
+          <span>{formatTimeAgo(createdAt)}</span>
+        </div>
+
+        {/* CTA Buttons - Bottom Right */}
+        <div className="flex items-center gap-2">
+          {status === "pending" && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onAssignClick?.();
+              }}
+              className="px-4 py-2 bg-[#0f3460] text-white text-sm font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors"
+            >
+              Assign
+            </button>
+          )}
+          {status === "assigned" && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onAssignClick?.();
+              }}
+              className="px-4 py-2 bg-[#0f3460] text-white text-sm font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors"
+            >
+              Reassign
+            </button>
+          )}
+          {status === "en_route" && (
+            <>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAbortClick?.();
+                }}
+                className="px-4 py-2 border-2 border-red-600 text-red-600 text-sm font-semibold rounded-lg hover:bg-red-50 transition-colors"
+              >
+                Abort
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAssignClick?.();
+                }}
+                className="px-4 py-2 bg-[#0f3460] text-white text-sm font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors"
+              >
+                Reassign
+              </button>
+            </>
+          )}
+          {/* Completed: No CTA buttons */}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Unified Request Form Panel Component (Create/Edit/Emergency)
+const RequestFormPanel: React.FC<{
+  supervisorZone: ZoneId | null;
+  mode: "create" | "edit" | "emergency";
+  request?: Request | null;
+  isEmergencyMode: boolean;
+  onEmergencyToggle: () => void;
+  onSubmit: (request: Partial<Request>) => void;
+  onUpdate?: (request: Request) => void;
+  onDelete?: (requestId: string) => void;
+  onCancel: () => void;
+}> = ({
+  supervisorZone,
+  mode,
+  request,
+  isEmergencyMode,
+  onEmergencyToggle,
+  onSubmit,
+  onUpdate,
+  onDelete,
+  onCancel,
+}) => {
+  const [guestType, setGuestType] = useState<RequestRaisedBy>(
+    RequestRaisedBy.Guest
+  );
+  const [guestName, setGuestName] = useState("");
+  const [passengers, setPassengers] = useState(1);
+  const [priority, setPriority] = useState<RequestPriority>(
+    RequestPriority.Normal
+  );
+  const [pickupTime, setPickupTime] = useState("");
+  const [fromZone, setFromZone] = useState<ZoneId | "">("");
+  const [fromStop, setFromStop] = useState("");
+  const [toZone, setToZone] = useState<ZoneId | "">("");
+  const [toStop, setToStop] = useState("");
+  const [selectedBuggy, setSelectedBuggy] = useState<string>("");
+  const [notes, setNotes] = useState("");
+
+  const [fromZoneDropdownOpen, setFromZoneDropdownOpen] = useState(false);
+  const [fromStopDropdownOpen, setFromStopDropdownOpen] = useState(false);
+  const [toZoneDropdownOpen, setToZoneDropdownOpen] = useState(false);
+  const [toStopDropdownOpen, setToStopDropdownOpen] = useState(false);
+  const [buggyDropdownOpen, setBuggyDropdownOpen] = useState(false);
+
+  // Pre-fill form when in edit mode
+  useEffect(() => {
+    if (mode === "edit" && request) {
+      setGuestType(request.raisedBy);
+      setGuestName(request.guestName || "");
+      setPassengers(request.passengers || 1);
+      setPriority(request.priority);
+      setFromZone(request.pickupZone);
+      setFromStop(request.pickupLocation);
+      setToZone(request.dropoffZone);
+      setToStop(request.dropoffLocation);
+      setSelectedBuggy(request.assignedBuggy || "");
+      setNotes(request.notes || "");
+    } else if (mode === "create" && !isEmergencyMode) {
+      // Reset form for create mode
+      setGuestType(RequestRaisedBy.Guest);
+      setGuestName("");
+      setPassengers(1);
+      setPriority(RequestPriority.Normal);
+      setPickupTime("");
+      setFromZone("");
+      setFromStop("");
+      setToZone("");
+      setToStop("");
+      setSelectedBuggy("");
+      setNotes("");
+    } else if (mode === "emergency" || isEmergencyMode) {
+      // Emergency mode - force priority to Urgent
+      setPriority(RequestPriority.Critical);
+      setGuestType(RequestRaisedBy.Emergency);
+    }
+  }, [mode, request, isEmergencyMode]);
+
+  const availableBuggies = useMemo(
+    () => getAvailableBuggies(supervisorZone),
+    [supervisorZone]
+  );
+
+  const selectedBuggyData = useMemo(
+    () => availableBuggies.find((b) => b.id === selectedBuggy),
+    [availableBuggies, selectedBuggy]
+  );
+
+  const selectedDriver = useMemo(
+    () => (selectedBuggy ? getDriverFromBuggy(selectedBuggy) : null),
+    [selectedBuggy]
+  );
+
+  const calculatedETA = useMemo(() => {
+    if (!selectedBuggyData || !fromZone || !fromStop) return null;
+    return calculateETA(
+      selectedBuggyData.location,
+      fromStop,
+      selectedBuggyData.zone,
+      fromZone as ZoneId
+    );
+  }, [selectedBuggyData, fromZone, fromStop]);
+
+  const availableFromStops = fromZone
+    ? ZONE_STOPS[fromZone as ZoneId] || []
+    : [];
+  const availableToStops = toZone ? ZONE_STOPS[toZone as ZoneId] || [] : [];
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestName || !fromZone || !fromStop || !toZone || !toStop) {
+      return;
+    }
+
+    if (mode === "edit" && request && onUpdate) {
+      // Update existing request
+      const updatedRequest: Request = {
+        ...request,
+        guestName,
+        passengers,
+        priority: isEmergencyMode ? RequestPriority.Critical : priority,
+        raisedBy: isEmergencyMode ? RequestRaisedBy.Emergency : guestType,
+        pickupLocation: fromStop,
+        dropoffLocation: toStop,
+        pickupZone: fromZone as ZoneId,
+        dropoffZone: toZone as ZoneId,
+        notes: notes || null,
+        assignedBuggy: selectedBuggy || null,
+        assignedDriver: selectedDriver,
+        estimatedPickup: calculatedETA ? `~${calculatedETA} mins` : null,
+      };
+      onUpdate(updatedRequest);
+      onCancel();
+    } else if (mode === "emergency" || isEmergencyMode) {
+      // Emergency request - auto-assign nearest buggy
+      const nearestBuggy = findNearestAvailableBuggy(
+        fromZone as ZoneId,
+        supervisorZone
+      );
+      const driver = nearestBuggy ? getDriverFromBuggy(nearestBuggy.id) : null;
+      const eta = nearestBuggy
+        ? calculateETA(
+            nearestBuggy.location,
+            fromStop,
+            nearestBuggy.zone,
+            fromZone as ZoneId
+          )
+        : null;
+
+      const emergencyRequest: Partial<Request> = {
+        guestName,
+        passengers,
+        priority: RequestPriority.Critical,
+        raisedBy: RequestRaisedBy.Emergency,
+        pickupLocation: fromStop,
+        dropoffLocation: "Medical Center", // Default for emergencies
+        pickupZone: fromZone as ZoneId,
+        dropoffZone: ZoneId.A, // Default zone
+        notes: notes || null,
+        status: nearestBuggy ? RequestStatus.EnRoute : RequestStatus.Pending,
+        assignedBuggy: nearestBuggy?.id || null,
+        assignedDriver: driver,
+        estimatedPickup: eta ? `~${eta} mins` : null,
+        requestType: "Emergency Request",
+        requestedAt: "Just now",
+      };
+      onSubmit(emergencyRequest);
+      setIsEmergencyMode(false);
+      onCancel();
+    } else {
+      // Create new request
+      const newRequest: Partial<Request> = {
+        guestName,
+        passengers,
+        priority,
+        raisedBy: guestType,
+        pickupLocation: fromStop,
+        dropoffLocation: toStop,
+        pickupZone: fromZone as ZoneId,
+        dropoffZone: toZone as ZoneId,
+        notes: notes || null,
+        status: selectedBuggy ? RequestStatus.Assigned : RequestStatus.Pending,
+        assignedBuggy: selectedBuggy || null,
+        assignedDriver: selectedDriver,
+        estimatedPickup: calculatedETA ? `~${calculatedETA} mins` : null,
+        requestType: "Pickup Request",
+        requestedAt: "Just now",
+      };
+      onSubmit(newRequest);
+      onCancel();
+    }
+  };
+
+  const getTitle = () => {
+    if (isEmergencyMode || mode === "emergency") return "Emergency Request";
+    if (mode === "edit") return "Edit Request";
+    return "Create Request";
+  };
+
+  return (
+    <div className={`bg-white rounded-xl p-6 border shadow-sm h-full overflow-y-auto ${
+      isEmergencyMode ? "border-red-500 border-2" : "border-slate-200"
+    }`}>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className={`text-xl font-manrope font-bold ${
+          isEmergencyMode ? "text-red-600" : "text-[#0f3460]"
+        }`}>
+          {getTitle()}
+        </h2>
+        {mode === "edit" && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="p-2 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700"
+          >
+            <X size={20} />
+          </button>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Guest Type - Hidden in emergency mode */}
+        {!isEmergencyMode && mode !== "emergency" && (
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Guest Type
+            </label>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="guestType"
+                  value={RequestRaisedBy.Guest}
+                  checked={guestType === RequestRaisedBy.Guest}
+                  onChange={(e) =>
+                    setGuestType(e.target.value as RequestRaisedBy)
+                  }
+                  className="w-4 h-4 text-[#0f3460]"
+                />
+                <span className="text-sm text-slate-700">Guest</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="guestType"
+                  value={RequestRaisedBy.VIP}
+                  checked={guestType === RequestRaisedBy.VIP}
+                  onChange={(e) =>
+                    setGuestType(e.target.value as RequestRaisedBy)
+                  }
+                  className="w-4 h-4 text-[#0f3460]"
+                />
+                <span className="text-sm text-slate-700">VIP</span>
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Guest Name */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            Guest Name *
+          </label>
+          <input
+            type="text"
+            value={guestName}
+            onChange={(e) => setGuestName(e.target.value)}
+            required
+            className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+            placeholder="Enter guest name"
+          />
+        </div>
+
+        {/* Passengers Counter */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            Passengers
+          </label>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setPassengers(Math.max(0, passengers - 1))}
+              className="w-10 h-10 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-center text-slate-600 hover:text-[#0f3460] transition-colors"
+            >
+              <Minus size={16} />
+            </button>
+            <span className="text-lg font-bold text-slate-900 min-w-[2rem] text-center">
+              {passengers}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPassengers(Math.min(10, passengers + 1))}
+              className="w-10 h-10 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-center text-slate-600 hover:text-[#0f3460] transition-colors"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Priority - Disabled in emergency mode (forced to Urgent) */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            Priority *
+          </label>
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as RequestPriority)}
+            required
+            disabled={isEmergencyMode || mode === "emergency"}
+            className={`w-full px-4 py-2.5 rounded-lg border focus:outline-none text-sm ${
+              isEmergencyMode || mode === "emergency"
+                ? "bg-red-50 border-red-300 text-red-700 cursor-not-allowed"
+                : "border-slate-200 focus:border-[#0f3460]"
+            }`}
+          >
+            <option value={RequestPriority.Normal}>Normal</option>
+            <option value={RequestPriority.VIP}>High</option>
+            <option value={RequestPriority.Critical}>Urgent</option>
+          </select>
+          {(isEmergencyMode || mode === "emergency") && (
+            <p className="mt-1 text-xs text-red-600">
+              Priority is automatically set to Urgent for emergency requests
+            </p>
+          )}
+        </div>
+
+        {/* Pickup Time */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            Pickup Time
+          </label>
+          <input
+            type="time"
+            value={pickupTime}
+            onChange={(e) => setPickupTime(e.target.value)}
+            className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+          />
+        </div>
+
+        {/* From Zone + Stop */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            From *
+          </label>
+          <div className="space-y-2">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setFromZoneDropdownOpen(!fromZoneDropdownOpen);
+                  setToZoneDropdownOpen(false);
+                  setToStopDropdownOpen(false);
+                  setBuggyDropdownOpen(false);
+                }}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+              >
+                <span>{fromZone ? `Zone ${fromZone}` : "Select Zone"}</span>
+                <ChevronDown size={16} className="text-slate-400" />
+              </button>
+              {fromZoneDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                  {Object.values(ZoneId).map((zone) => (
+                    <button
+                      key={zone}
+                      type="button"
+                      onClick={() => {
+                        setFromZone(zone);
+                        setFromZoneDropdownOpen(false);
+                        setFromStop("");
+                      }}
+                      className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                    >
+                      Zone {zone}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {fromZone && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFromStopDropdownOpen(!fromStopDropdownOpen);
+                    setToZoneDropdownOpen(false);
+                    setToStopDropdownOpen(false);
+                    setBuggyDropdownOpen(false);
+                  }}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+                >
+                  <span>{fromStop || "Select Stop"}</span>
+                  <ChevronDown size={16} className="text-slate-400" />
+                </button>
+                {fromStopDropdownOpen && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                    {availableFromStops.map((stop) => (
+                      <button
+                        key={stop}
+                        type="button"
+                        onClick={() => {
+                          setFromStop(stop);
+                          setFromStopDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                      >
+                        {stop}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* To Zone + Stop */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            To *
+          </label>
+          <div className="space-y-2">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setToZoneDropdownOpen(!toZoneDropdownOpen);
+                  setFromZoneDropdownOpen(false);
+                  setFromStopDropdownOpen(false);
+                  setBuggyDropdownOpen(false);
+                }}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+              >
+                <span>{toZone ? `Zone ${toZone}` : "Select Zone"}</span>
+                <ChevronDown size={16} className="text-slate-400" />
+              </button>
+              {toZoneDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                  {Object.values(ZoneId).map((zone) => (
+                    <button
+                      key={zone}
+                      type="button"
+                      onClick={() => {
+                        setToZone(zone);
+                        setToZoneDropdownOpen(false);
+                        setToStop("");
+                      }}
+                      className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                    >
+                      Zone {zone}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {toZone && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToStopDropdownOpen(!toStopDropdownOpen);
+                    setFromZoneDropdownOpen(false);
+                    setFromStopDropdownOpen(false);
+                    setBuggyDropdownOpen(false);
+                  }}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+                >
+                  <span>{toStop || "Select Stop"}</span>
+                  <ChevronDown size={16} className="text-slate-400" />
+                </button>
+                {toStopDropdownOpen && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                    {availableToStops.map((stop) => (
+                      <button
+                        key={stop}
+                        type="button"
+                        onClick={() => {
+                          setToStop(stop);
+                          setToStopDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                      >
+                        {stop}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Buggy Selection */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            Buggy Selection
+          </label>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setBuggyDropdownOpen(!buggyDropdownOpen);
+                setFromZoneDropdownOpen(false);
+                setFromStopDropdownOpen(false);
+                setToZoneDropdownOpen(false);
+                setToStopDropdownOpen(false);
+              }}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+            >
+              <span>
+                {selectedBuggy
+                  ? `Buggy ${selectedBuggy} - ${
+                      selectedBuggyData?.location || ""
+                    }`
+                  : "Select Buggy (Optional)"}
+              </span>
+              <ChevronDown size={16} className="text-slate-400" />
+            </button>
+            {buggyDropdownOpen && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                {availableBuggies.length === 0 ? (
+                  <div className="px-4 py-3 text-sm text-slate-500">
+                    No available buggies
+                  </div>
+                ) : (
+                  availableBuggies.map((buggy) => (
+                    <button
+                      key={buggy.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedBuggy(buggy.id);
+                        setBuggyDropdownOpen(false);
+                      }}
+                      className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                    >
+                      <div className="font-semibold">Buggy {buggy.id}</div>
+                      <div className="text-xs text-slate-500">
+                        {buggy.location}
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          {selectedBuggy && selectedDriver && (
+            <div className="mt-2 p-3 bg-slate-50 rounded-lg border border-slate-100">
+              <p className="text-sm text-slate-700">
+                <span className="font-semibold">Assigned Driver:</span>{" "}
+                {selectedDriver}
+              </p>
+            </div>
+          )}
+          {selectedBuggy && calculatedETA && (
+            <div className="mt-2 p-3 bg-slate-50 rounded-lg border border-slate-100">
+              <p className="text-sm text-slate-700">
+                <span className="font-semibold">ETA:</span> ~{calculatedETA} mins
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Notes */}
+        <div>
+          <label className="block text-sm font-semibold text-slate-700 mb-2">
+            Notes (Optional)
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm resize-none"
+            placeholder="Internal notes..."
+          />
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          {mode === "edit" && onDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                if (request && window.confirm("Are you sure you want to delete this request?")) {
+                  onDelete(request.id);
+                  onCancel();
+                }
+              }}
+              className="flex-1 py-3 rounded-lg font-semibold text-red-600 border-2 border-red-600 hover:bg-red-50 transition-colors"
+            >
+              Delete Request
+            </button>
+          )}
+          <button
+            type="submit"
+            className={`flex-1 py-3 rounded-lg font-semibold text-white transition-colors ${
+              isEmergencyMode || mode === "emergency"
+                ? "bg-red-600 hover:bg-red-700"
+                : selectedBuggy
+                ? "bg-[#0f3460] hover:bg-[#1a1a2e]"
+                : "bg-[#efc07b] hover:bg-[#d4a85f] text-[#0f3460]"
+            }`}
+          >
+            {isEmergencyMode || mode === "emergency"
+              ? "Create Emergency Request"
+              : mode === "edit"
+              ? "Update Request"
+              : selectedBuggy
+              ? "Create & Assign"
+              : "Create Request"}
+          </button>
+        </div>
+        {mode === "edit" && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-full py-2 rounded-lg font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors"
+          >
+            Cancel
+          </button>
+        )}
+      </form>
+    </div>
+  );
+};
+
+// EmergencyDispatchModal Component
+const EmergencyDispatchModal: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+  supervisorZone: ZoneId | null;
+  onSubmit: (request: Partial<Request>) => void;
+}> = ({ isOpen, onClose, supervisorZone, onSubmit }) => {
+  const [emergencyType, setEmergencyType] = useState("Medical");
+  const [locationZone, setLocationZone] = useState<ZoneId | "">("");
+  const [locationStop, setLocationStop] = useState("");
+  const [description, setDescription] = useState("");
+  const [passengers, setPassengers] = useState(1);
+
+  const [zoneDropdownOpen, setZoneDropdownOpen] = useState(false);
+  const [stopDropdownOpen, setStopDropdownOpen] = useState(false);
+
+  const availableStops = locationZone
+    ? ZONE_STOPS[locationZone as ZoneId] || []
+    : [];
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!locationZone || !locationStop || !description) {
+      return;
+    }
+
+    // Find nearest available buggy
+    const nearestBuggy = findNearestAvailableBuggy(
+      locationZone as ZoneId,
+      supervisorZone
+    );
+
+    const driver = nearestBuggy ? getDriverFromBuggy(nearestBuggy.id) : null;
+    const eta = nearestBuggy
+      ? calculateETA(
+          nearestBuggy.location,
+          locationStop,
+          nearestBuggy.zone,
+          locationZone as ZoneId
+        )
+      : null;
+
+    const emergencyRequest: Partial<Request> = {
+      guestName: `Emergency - ${emergencyType}`,
+      passengers,
+      priority: RequestPriority.Critical,
+      raisedBy: RequestRaisedBy.Emergency,
+      pickupLocation: locationStop,
+      dropoffLocation: "Medical Center", // Default for emergencies
+      pickupZone: locationZone as ZoneId,
+      dropoffZone: ZoneId.A, // Default zone
+      notes: `Emergency Type: ${emergencyType}\n${description}`,
+      status: nearestBuggy ? RequestStatus.EnRoute : RequestStatus.Pending,
+      assignedBuggy: nearestBuggy?.id || null,
+      assignedDriver: driver,
+      estimatedPickup: eta ? `~${eta} mins` : null,
+      requestType: `Emergency - ${emergencyType}`,
+      requestedAt: "Just now",
+    };
+
+    onSubmit(emergencyRequest);
+
+    // Reset form
+    setEmergencyType("Medical");
+    setLocationZone("");
+    setLocationStop("");
+    setDescription("");
+    setPassengers(1);
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      {/* Blurred Background */}
+      <div
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Modal Content */}
+      <div className="relative bg-white rounded-xl p-6 w-full max-w-md mx-4 shadow-2xl z-10">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+            Emergency Dispatch
+          </h2>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Emergency Type */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Emergency Type *
+            </label>
+            <select
+              value={emergencyType}
+              onChange={(e) => setEmergencyType(e.target.value)}
+              required
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+            >
+              <option value="Medical">Medical</option>
+              <option value="Security">Security</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          {/* Location Zone + Stop */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Location *
+            </label>
+            <div className="space-y-2">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoneDropdownOpen(!zoneDropdownOpen);
+                    setStopDropdownOpen(false);
+                  }}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+                >
+                  <span>
+                    {locationZone ? `Zone ${locationZone}` : "Select Zone"}
+                  </span>
+                  <ChevronDown size={16} className="text-slate-400" />
+                </button>
+                {zoneDropdownOpen && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                    {Object.values(ZoneId).map((zone) => (
+                      <button
+                        key={zone}
+                        type="button"
+                        onClick={() => {
+                          setLocationZone(zone);
+                          setZoneDropdownOpen(false);
+                          setLocationStop("");
+                        }}
+                        className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                      >
+                        Zone {zone}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {locationZone && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStopDropdownOpen(!stopDropdownOpen);
+                      setZoneDropdownOpen(false);
+                    }}
+                    className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+                  >
+                    <span>{locationStop || "Select Stop"}</span>
+                    <ChevronDown size={16} className="text-slate-400" />
+                  </button>
+                  {stopDropdownOpen && (
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                      {availableStops.map((stop) => (
+                        <button
+                          key={stop}
+                          type="button"
+                          onClick={() => {
+                            setLocationStop(stop);
+                            setStopDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                        >
+                          {stop}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Description *
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+              rows={3}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm resize-none"
+              placeholder="Describe the emergency..."
+            />
+          </div>
+
+          {/* Passengers */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Passengers
+            </label>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPassengers(Math.max(0, passengers - 1))}
+                className="w-10 h-10 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-center text-slate-600 hover:text-[#0f3460] transition-colors"
+              >
+                <Minus size={16} />
+              </button>
+              <span className="text-lg font-bold text-slate-900 min-w-[2rem] text-center">
+                {passengers}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPassengers(Math.min(10, passengers + 1))}
+                className="w-10 h-10 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-center text-slate-600 hover:text-[#0f3460] transition-colors"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+          </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            className="w-full py-3 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors"
+          >
+            Dispatch Emergency
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// RequestDetailDrawer Component
+const RequestDetailDrawer: React.FC<{
+  request: Request | null;
+  isOpen: boolean;
+  onClose: () => void;
+  supervisorZone: ZoneId | null;
+  onUpdate: (request: Request) => void;
+  onDelete: (requestId: string) => void;
+}> = ({ request, isOpen, onClose, supervisorZone, onUpdate, onDelete }) => {
+  if (!isOpen || !request) return null;
+
+  const [guestType, setGuestType] = useState<RequestRaisedBy>(request.raisedBy);
+  const [guestName, setGuestName] = useState(request.guestName);
+  const [passengers, setPassengers] = useState(request.passengers || 1);
+  const [priority, setPriority] = useState<RequestPriority>(request.priority);
+  const [fromZone] = useState<ZoneId>(request.pickupZone);
+  const [fromStop] = useState(request.pickupLocation);
+  const [toZone] = useState<ZoneId>(request.dropoffZone);
+  const [toStop] = useState(request.dropoffLocation);
+  const [selectedBuggy, setSelectedBuggy] = useState<string>(
+    request.assignedBuggy || ""
+  );
+  const [status, setStatus] = useState<RequestStatus>(request.status);
+  const [notes, setNotes] = useState(request.notes || "");
+
+  const availableBuggies = useMemo(
+    () => getAvailableBuggies(supervisorZone),
+    [supervisorZone]
+  );
+
+  const handleUpdate = () => {
+    const updatedRequest: Request = {
+      ...request,
+      guestName,
+      passengers,
+      priority,
+      raisedBy: guestType,
+      pickupLocation: fromStop,
+      dropoffLocation: toStop,
+      pickupZone: fromZone,
+      dropoffZone: toZone,
+      notes: notes || null,
+      status,
+      assignedBuggy: selectedBuggy || null,
+      assignedDriver: selectedBuggy ? getDriverFromBuggy(selectedBuggy) : null,
+    };
+    onUpdate(updatedRequest);
+    onClose();
+  };
+
+  const handleDelete = () => {
+    if (window.confirm("Are you sure you want to delete this request?")) {
+      onDelete(request.id);
+      onClose();
+    }
+  };
+
+  return (
+    <div
+      className={`fixed top-0 right-0 h-full w-[400px] bg-white shadow-2xl border-l border-slate-200 transform transition-transform duration-300 ease-in-out z-30 ${
+        isOpen ? "translate-x-0" : "translate-x-full"
+      }`}
+    >
+      <div className="flex flex-col h-full">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-slate-100">
+          <div>
+            <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+              Edit Request
+            </h2>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1">
+              {request.requestNumber}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          {/* Guest Type */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Guest Type
+            </label>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="guestType"
+                  value={RequestRaisedBy.Guest}
+                  checked={guestType === RequestRaisedBy.Guest}
+                  onChange={(e) =>
+                    setGuestType(e.target.value as RequestRaisedBy)
+                  }
+                  className="w-4 h-4 text-[#0f3460]"
+                />
+                <span className="text-sm text-slate-700">Guest</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="guestType"
+                  value={RequestRaisedBy.VIP}
+                  checked={guestType === RequestRaisedBy.VIP}
+                  onChange={(e) =>
+                    setGuestType(e.target.value as RequestRaisedBy)
+                  }
+                  className="w-4 h-4 text-[#0f3460]"
+                />
+                <span className="text-sm text-slate-700">VIP</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Guest Name */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Guest Name
+            </label>
+            <input
+              type="text"
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+            />
+          </div>
+
+          {/* Passengers */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Passengers
+            </label>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPassengers(Math.max(0, passengers - 1))}
+                className="w-10 h-10 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-center text-slate-600 hover:text-[#0f3460] transition-colors"
+              >
+                <Minus size={16} />
+              </button>
+              <span className="text-lg font-bold text-slate-900 min-w-[2rem] text-center">
+                {passengers}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPassengers(Math.min(10, passengers + 1))}
+                className="w-10 h-10 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-center text-slate-600 hover:text-[#0f3460] transition-colors"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+          </div>
+
+          {/* Priority */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Priority
+            </label>
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as RequestPriority)}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+            >
+              <option value={RequestPriority.Normal}>Normal</option>
+              <option value={RequestPriority.VIP}>High</option>
+              <option value={RequestPriority.Critical}>Urgent</option>
+            </select>
+          </div>
+
+          {/* Status */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Status
+            </label>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as RequestStatus)}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+            >
+              <option value={RequestStatus.Pending}>Pending</option>
+              <option value={RequestStatus.Assigned}>Assigned</option>
+              <option value={RequestStatus.EnRoute}>En Route</option>
+              <option value={RequestStatus.Completed}>Completed</option>
+              <option value={RequestStatus.Cancelled}>Cancelled</option>
+            </select>
+          </div>
+
+          {/* From */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              From
+            </label>
+            <input
+              type="text"
+              value={`Zone ${fromZone} - ${fromStop}`}
+              readOnly
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm"
+            />
+          </div>
+
+          {/* To */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              To
+            </label>
+            <input
+              type="text"
+              value={`Zone ${toZone} - ${toStop}`}
+              readOnly
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-sm"
+            />
+          </div>
+
+          {/* Buggy Selection */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Assigned Buggy
+            </label>
+            <select
+              value={selectedBuggy}
+              onChange={(e) => setSelectedBuggy(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+            >
+              <option value="">None</option>
+              {availableBuggies.map((buggy) => (
+                <option key={buggy.id} value={buggy.id}>
+                  Buggy {buggy.id} - {buggy.location}
+                </option>
+              ))}
+            </select>
+            {selectedBuggy && (
+              <p className="mt-2 text-sm text-slate-600">
+                Driver:{" "}
+                {getDriverFromBuggy(selectedBuggy) || "No driver assigned"}
+              </p>
+            )}
+          </div>
+
+          {/* Notes */}
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Notes
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm resize-none"
+            />
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="p-6 border-t border-slate-100 space-y-2">
+          <button
+            onClick={handleUpdate}
+            className="w-full py-3 bg-[#0f3460] text-white font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors"
+          >
+            Update Request
+          </button>
+          <button
+            onClick={handleDelete}
+            className="w-full py-3 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors"
+          >
+            Delete Request
+          </button>
+        </div>
+      </div>
+
+      {/* Request Detail Drawer for Operations Manager - handled by existing panel */}
+    </div>
+  );
+};
+
 // --- COMPONENT ---
 
 export const Requests: React.FC = () => {
@@ -731,15 +2372,78 @@ export const Requests: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
+  const [isEmergencyMode, setIsEmergencyMode] = useState(false);
+  const [panelMode, setPanelMode] = useState<"create" | "edit" | "emergency">("create");
+  const [requests, setRequests] = useState<Request[]>(MOCK_REQUESTS);
   const zoneDropdownRef = useRef<HTMLDivElement>(null);
 
   // Apply zone filtering for supervisors
   const baseRequests = useMemo(() => {
     if (activeRole === "zone_supervisor" && supervisorAssignedZone) {
-      return filterRequestsByZone(MOCK_REQUESTS, supervisorAssignedZone);
+      return filterRequestsByZone(requests, supervisorAssignedZone);
     }
-    return MOCK_REQUESTS;
-  }, [activeRole, supervisorAssignedZone]);
+    return requests;
+  }, [activeRole, supervisorAssignedZone, requests]);
+
+  // Generate next request number
+  const getNextRequestNumber = (): string => {
+    const maxNum = Math.max(
+      ...requests.map((r) => {
+        const match = r.requestNumber.match(/\d+$/);
+        return match ? parseInt(match[0]) : 0;
+      })
+    );
+    return `REQ-${String(maxNum + 1).padStart(3, "0")}`;
+  };
+
+  // Handle request creation
+  const handleCreateRequest = (requestData: Partial<Request>) => {
+    const newRequest: Request = {
+      id: `R${String(requests.length + 1).padStart(3, "0")}`,
+      requestNumber: getNextRequestNumber(),
+      status: requestData.status || RequestStatus.Pending,
+      priority: requestData.priority || RequestPriority.Normal,
+      raisedBy: requestData.raisedBy || RequestRaisedBy.Guest,
+      requestType: requestData.requestType || "Pickup Request",
+      pickupLocation: requestData.pickupLocation || "",
+      dropoffLocation: requestData.dropoffLocation || "",
+      pickupZone: requestData.pickupZone || ZoneId.A,
+      dropoffZone: requestData.dropoffZone || ZoneId.A,
+      guestName: requestData.guestName || "",
+      guestRoom: null,
+      assignedDriver: requestData.assignedDriver || null,
+      assignedBuggy: requestData.assignedBuggy || null,
+      requestedAt: requestData.requestedAt || "Just now",
+      estimatedPickup: requestData.estimatedPickup || null,
+      completedAt: null,
+      notes: requestData.notes || null,
+      passengers: requestData.passengers || 1,
+      timeline: [
+        {
+          status: requestData.status || RequestStatus.Pending,
+          timestamp: "Just now",
+          note: "Request created",
+        },
+      ],
+    };
+    setRequests([...requests, newRequest]);
+  };
+
+  // Handle request update
+  const handleUpdateRequest = (updatedRequest: Request) => {
+    setRequests(
+      requests.map((r) => (r.id === updatedRequest.id ? updatedRequest : r))
+    );
+    setSelectedRequest(null);
+  };
+
+  // Handle request delete
+  const handleDeleteRequest = (requestId: string) => {
+    setRequests(requests.filter((r) => r.id !== requestId));
+    setSelectedRequest(null);
+    setIsPanelOpen(false);
+  };
 
   // Close zone dropdown when clicking outside
   useEffect(() => {
@@ -845,7 +2549,24 @@ export const Requests: React.FC = () => {
 
   const handleRequestClick = (request: Request) => {
     setSelectedRequest(request);
+    setPanelMode("edit");
     setIsPanelOpen(true);
+    setIsEmergencyMode(false);
+  };
+
+  const handleEmergencyToggle = () => {
+    setIsEmergencyMode(!isEmergencyMode);
+    setPanelMode(isEmergencyMode ? "create" : "emergency");
+    if (!isEmergencyMode) {
+      setSelectedRequest(null);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setSelectedRequest(null);
+    setPanelMode("create");
+    setIsPanelOpen(false);
+    setIsEmergencyMode(false);
   };
 
   const clearAllFilters = () => {
@@ -860,6 +2581,316 @@ export const Requests: React.FC = () => {
     Object.values(activeFilters).some((arr: string[]) => arr.length > 0) ||
     selectedZone !== "All Zones";
 
+  // Group requests by status for supervisor view
+  const supervisorGroupedRequests = useMemo(() => {
+    const grouped: Record<string, Request[]> = {
+      [RequestStatus.Pending]: [],
+      [RequestStatus.Assigned]: [],
+      [RequestStatus.EnRoute]: [],
+      [RequestStatus.Completed]: [],
+    };
+    baseRequests.forEach((request) => {
+      if (grouped[request.status]) {
+        grouped[request.status].push(request);
+      }
+    });
+    return grouped;
+  }, [baseRequests]);
+
+  // Render supervisor two-column layout
+  if (activeRole === "zone_supervisor") {
+    return (
+      <div className="flex h-[calc(100vh-64px)] overflow-hidden relative bg-slate-50">
+        {/* LEFT SIDE - Request Cards */}
+        <div className={`flex-[2] flex flex-col overflow-hidden transition-all ${
+          isEmergencyMode ? "blur-sm pointer-events-none" : ""
+        }`}>
+          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            {/* Pending */}
+            {supervisorGroupedRequests[RequestStatus.Pending].length > 0 && (
+              <div>
+                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                  Pending (
+                  {supervisorGroupedRequests[RequestStatus.Pending].length})
+                </h3>
+                <div className="space-y-3">
+                  {supervisorGroupedRequests[RequestStatus.Pending].map(
+                    (request) => {
+                      const driverName = request.assignedBuggy
+                        ? getDriverFromBuggy(request.assignedBuggy)
+                        : null;
+                      return (
+                        <RequestCard
+                          key={request.id}
+                          requestNumber={request.requestNumber}
+                          guestName={request.guestName}
+                          guestType={
+                            request.raisedBy === RequestRaisedBy.VIP
+                              ? "vip"
+                              : "guest"
+                          }
+                          priority={
+                            request.priority === RequestPriority.VIP
+                              ? "high"
+                              : request.priority === RequestPriority.Critical
+                              ? "urgent"
+                              : "normal"
+                          }
+                          status={
+                            request.status === RequestStatus.Pending
+                              ? "pending"
+                              : request.status === RequestStatus.Assigned
+                              ? "assigned"
+                              : request.status === RequestStatus.EnRoute
+                              ? "en_route"
+                              : "completed"
+                          }
+                          fromLabel={request.pickupLocation}
+                          toLabel={request.dropoffLocation}
+                          passengers={request.passengers || 1}
+                          createdAt={request.requestedAt}
+                          buggyLabel={request.assignedBuggy || undefined}
+                          driverLabel={driverName || undefined}
+                          isSelected={selectedRequest?.id === request.id}
+                          onClick={() => handleRequestClick(request)}
+                          onAssignClick={() => handleRequestClick(request)}
+                          onAbortClick={() => {
+                            // Handle abort logic
+                            handleRequestClick(request);
+                          }}
+                        />
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Assigned */}
+            {supervisorGroupedRequests[RequestStatus.Assigned].length > 0 && (
+              <div>
+                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                  Assigned (
+                  {supervisorGroupedRequests[RequestStatus.Assigned].length})
+                </h3>
+                <div className="space-y-3">
+                  {supervisorGroupedRequests[RequestStatus.Assigned].map(
+                    (request) => {
+                      const driverName = request.assignedBuggy
+                        ? getDriverFromBuggy(request.assignedBuggy)
+                        : null;
+                      return (
+                        <RequestCard
+                          key={request.id}
+                          requestNumber={request.requestNumber}
+                          guestName={request.guestName}
+                          guestType={
+                            request.raisedBy === RequestRaisedBy.VIP
+                              ? "vip"
+                              : "guest"
+                          }
+                          priority={
+                            request.priority === RequestPriority.VIP
+                              ? "high"
+                              : request.priority === RequestPriority.Critical
+                              ? "urgent"
+                              : "normal"
+                          }
+                          status={
+                            request.status === RequestStatus.Pending
+                              ? "pending"
+                              : request.status === RequestStatus.Assigned
+                              ? "assigned"
+                              : request.status === RequestStatus.EnRoute
+                              ? "en_route"
+                              : "completed"
+                          }
+                          fromLabel={request.pickupLocation}
+                          toLabel={request.dropoffLocation}
+                          passengers={request.passengers || 1}
+                          createdAt={request.requestedAt}
+                          buggyLabel={request.assignedBuggy || undefined}
+                          driverLabel={driverName || undefined}
+                          isSelected={selectedRequest?.id === request.id}
+                          onClick={() => handleRequestClick(request)}
+                          onAssignClick={() => handleRequestClick(request)}
+                          onAbortClick={() => {
+                            // Handle abort logic
+                            handleRequestClick(request);
+                          }}
+                        />
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* En-route */}
+            {supervisorGroupedRequests[RequestStatus.EnRoute].length > 0 && (
+              <div>
+                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                  En-route (
+                  {supervisorGroupedRequests[RequestStatus.EnRoute].length})
+                </h3>
+                <div className="space-y-3">
+                  {supervisorGroupedRequests[RequestStatus.EnRoute].map(
+                    (request) => {
+                      const driverName = request.assignedBuggy
+                        ? getDriverFromBuggy(request.assignedBuggy)
+                        : null;
+                      return (
+                        <RequestCard
+                          key={request.id}
+                          requestNumber={request.requestNumber}
+                          guestName={request.guestName}
+                          guestType={
+                            request.raisedBy === RequestRaisedBy.VIP
+                              ? "vip"
+                              : "guest"
+                          }
+                          priority={
+                            request.priority === RequestPriority.VIP
+                              ? "high"
+                              : request.priority === RequestPriority.Critical
+                              ? "urgent"
+                              : "normal"
+                          }
+                          status={
+                            request.status === RequestStatus.Pending
+                              ? "pending"
+                              : request.status === RequestStatus.Assigned
+                              ? "assigned"
+                              : request.status === RequestStatus.EnRoute
+                              ? "en_route"
+                              : "completed"
+                          }
+                          fromLabel={request.pickupLocation}
+                          toLabel={request.dropoffLocation}
+                          passengers={request.passengers || 1}
+                          createdAt={request.requestedAt}
+                          buggyLabel={request.assignedBuggy || undefined}
+                          driverLabel={driverName || undefined}
+                          isSelected={selectedRequest?.id === request.id}
+                          onClick={() => handleRequestClick(request)}
+                          onAssignClick={() => handleRequestClick(request)}
+                          onAbortClick={() => {
+                            // Handle abort logic
+                            handleRequestClick(request);
+                          }}
+                        />
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Completed */}
+            {supervisorGroupedRequests[RequestStatus.Completed].length > 0 && (
+              <div>
+                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                  Completed (
+                  {supervisorGroupedRequests[RequestStatus.Completed].length})
+                </h3>
+                <div className="space-y-3">
+                  {supervisorGroupedRequests[RequestStatus.Completed].map(
+                    (request) => {
+                      const driverName = request.assignedBuggy
+                        ? getDriverFromBuggy(request.assignedBuggy)
+                        : null;
+                      return (
+                        <RequestCard
+                          key={request.id}
+                          requestNumber={request.requestNumber}
+                          guestName={request.guestName}
+                          guestType={
+                            request.raisedBy === RequestRaisedBy.VIP
+                              ? "vip"
+                              : "guest"
+                          }
+                          priority={
+                            request.priority === RequestPriority.VIP
+                              ? "high"
+                              : request.priority === RequestPriority.Critical
+                              ? "urgent"
+                              : "normal"
+                          }
+                          status={
+                            request.status === RequestStatus.Pending
+                              ? "pending"
+                              : request.status === RequestStatus.Assigned
+                              ? "assigned"
+                              : request.status === RequestStatus.EnRoute
+                              ? "en_route"
+                              : "completed"
+                          }
+                          fromLabel={request.pickupLocation}
+                          toLabel={request.dropoffLocation}
+                          passengers={request.passengers || 1}
+                          createdAt={request.requestedAt}
+                          buggyLabel={request.assignedBuggy || undefined}
+                          driverLabel={driverName || undefined}
+                          isSelected={selectedRequest?.id === request.id}
+                          onClick={() => handleRequestClick(request)}
+                          onAssignClick={() => handleRequestClick(request)}
+                          onAbortClick={() => {
+                            // Completed requests don't have abort
+                          }}
+                        />
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT SIDE - Unified Request Form Panel */}
+        <div className={`flex-[1] border-l border-slate-200 overflow-hidden relative transition-all ${
+          isEmergencyMode ? "border-red-500 border-2" : ""
+        }`}>
+          {/* Blur overlay for emergency mode */}
+          {isEmergencyMode && (
+            <div className="absolute inset-0 bg-black/20 backdrop-blur-sm z-10 pointer-events-none" />
+          )}
+          
+          {/* Emergency Button - Top Right */}
+          <div className="absolute top-4 right-4 z-20">
+            <button
+              onClick={handleEmergencyToggle}
+              className={`w-12 h-12 rounded-full shadow-lg transition-all flex items-center justify-center ${
+                isEmergencyMode
+                  ? "bg-red-600 text-white hover:bg-red-700"
+                  : "bg-red-500 text-white hover:bg-red-600"
+              }`}
+              title="Emergency Dispatch"
+            >
+              <AlertTriangle size={20} />
+            </button>
+          </div>
+
+          {/* Form Panel */}
+          <div className="h-full overflow-y-auto">
+            <RequestFormPanel
+              supervisorZone={supervisorAssignedZone}
+              mode={panelMode}
+              request={selectedRequest}
+              isEmergencyMode={isEmergencyMode}
+              onEmergencyToggle={handleEmergencyToggle}
+              onSubmit={handleCreateRequest}
+              onUpdate={handleUpdateRequest}
+              onDelete={handleDeleteRequest}
+              onCancel={handleCancelEdit}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Original operations manager layout
   return (
     <div className="flex h-[calc(100vh-64px)] overflow-hidden relative bg-slate-50">
       {/* MAIN CONTENT AREA */}

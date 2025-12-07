@@ -25,7 +25,7 @@ import {
   Clock,
   History,
   MoveRight,
-  Phone,
+  PhoneCall,
 } from "lucide-react";
 import { useRole } from "../contexts/RoleContext";
 import { GlassCard } from "./GlassCard";
@@ -353,7 +353,7 @@ const SupervisorDetailsCard: React.FC<{
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Phone size={12} />
+              <PhoneCall size={12} />
               <span>{MOCK_SUPERVISOR.phoneNumber}</span>
             </div>
             <div className="flex items-center gap-2 text-sm text-slate-600">
