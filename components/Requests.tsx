@@ -1253,6 +1253,9 @@ const RequestFormPanel: React.FC<{
   const [toStop, setToStop] = useState("");
   const [selectedBuggy, setSelectedBuggy] = useState<string>("");
   const [notes, setNotes] = useState("");
+  const [emergencyType, setEmergencyType] = useState<string>("");
+  const [emergencyOtherDescription, setEmergencyOtherDescription] =
+    useState<string>("");
 
   const [fromZoneDropdownOpen, setFromZoneDropdownOpen] = useState(false);
   const [fromStopDropdownOpen, setFromStopDropdownOpen] = useState(false);
@@ -1286,10 +1289,17 @@ const RequestFormPanel: React.FC<{
       setToStop("");
       setSelectedBuggy("");
       setNotes("");
+      setEmergencyType("");
+      setEmergencyOtherDescription("");
     } else if (mode === "emergency" || isEmergencyMode) {
       // Emergency mode - force priority to Urgent
       setPriority(RequestPriority.Critical);
       setGuestType(RequestRaisedBy.Emergency);
+      // Reset emergency fields if switching to emergency mode
+      if (!emergencyType) {
+        setEmergencyType("");
+        setEmergencyOtherDescription("");
+      }
     }
   }, [mode, request, isEmergencyMode]);
 
@@ -1325,6 +1335,19 @@ const RequestFormPanel: React.FC<{
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validate emergency mode fields
+    if (isEmergencyMode || mode === "emergency") {
+      if (!emergencyType) {
+        alert("Please select an Emergency Type");
+        return;
+      }
+      if (emergencyType === "Other" && !emergencyOtherDescription.trim()) {
+        alert("Please describe the emergency");
+        return;
+      }
+    }
+
     if (!guestName || !fromZone || !fromStop || !toZone || !toStop) {
       return;
     }
@@ -1364,6 +1387,11 @@ const RequestFormPanel: React.FC<{
           )
         : null;
 
+      const emergencyTypeText =
+        emergencyType === "Other"
+          ? `Other: ${emergencyOtherDescription}`
+          : emergencyType;
+
       const emergencyRequest: Partial<Request> = {
         guestName,
         passengers,
@@ -1373,16 +1401,17 @@ const RequestFormPanel: React.FC<{
         dropoffLocation: "Medical Center", // Default for emergencies
         pickupZone: fromZone as ZoneId,
         dropoffZone: ZoneId.A, // Default zone
-        notes: notes || null,
+        notes: notes
+          ? `${notes}\nEmergency Type: ${emergencyTypeText}`
+          : `Emergency Type: ${emergencyTypeText}`,
         status: nearestBuggy ? RequestStatus.EnRoute : RequestStatus.Pending,
         assignedBuggy: nearestBuggy?.id || null,
         assignedDriver: driver,
         estimatedPickup: eta ? `~${eta} mins` : null,
-        requestType: "Emergency Request",
+        requestType: `Emergency - ${emergencyType}`,
         requestedAt: "Just now",
       };
       onSubmit(emergencyRequest);
-      setIsEmergencyMode(false);
       onCancel();
     } else {
       // Create new request
@@ -1415,13 +1444,15 @@ const RequestFormPanel: React.FC<{
   };
 
   return (
-    <div className={`bg-white rounded-xl p-6 border shadow-sm h-full overflow-y-auto ${
-      isEmergencyMode ? "border-red-500 border-2" : "border-slate-200"
-    }`}>
+    <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm h-full overflow-y-auto">
       <div className="flex items-center justify-between mb-6">
-        <h2 className={`text-xl font-manrope font-bold ${
-          isEmergencyMode ? "text-red-600" : "text-[#0f3460]"
-        }`}>
+        <h2
+          className={`text-xl font-manrope font-bold ${
+            isEmergencyMode || mode === "emergency"
+              ? "text-red-600"
+              : "text-[#0f3460]"
+          }`}
+        >
           {getTitle()}
         </h2>
         {mode === "edit" && (
@@ -1436,6 +1467,58 @@ const RequestFormPanel: React.FC<{
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Emergency Type - Only shown in emergency mode */}
+        {(isEmergencyMode || mode === "emergency") && (
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Emergency Type *
+            </label>
+            <select
+              value={emergencyType}
+              onChange={(e) => {
+                setEmergencyType(e.target.value);
+                if (e.target.value !== "Other") {
+                  setEmergencyOtherDescription("");
+                }
+              }}
+              required
+              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+            >
+              <option value="">Select Emergency Type</option>
+              <option value="Medical Emergency">Medical Emergency</option>
+              <option value="Fire / Smoke Alert">Fire / Smoke Alert</option>
+              <option value="Security Concern">Security Concern</option>
+              <option value="Lost Child">Lost Child</option>
+              <option value="Severe Weather Assistance">
+                Severe Weather Assistance
+              </option>
+              <option value="Elderly Guest Assistance">
+                Elderly Guest Assistance
+              </option>
+              <option value="Wheelchair / Accessibility Emergency">
+                Wheelchair / Accessibility Emergency
+              </option>
+              <option value="Accident / Injury">Accident / Injury</option>
+              <option value="Other">Other</option>
+            </select>
+            {emergencyType === "Other" && (
+              <div className="mt-2">
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Describe Emergency *
+                </label>
+                <input
+                  type="text"
+                  value={emergencyOtherDescription}
+                  onChange={(e) => setEmergencyOtherDescription(e.target.value)}
+                  required
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:border-[#0f3460] focus:outline-none text-sm"
+                  placeholder="Please describe the emergency"
+                />
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Guest Type - Hidden in emergency mode */}
         {!isEmergencyMode && mode !== "emergency" && (
           <div>
@@ -1770,7 +1853,8 @@ const RequestFormPanel: React.FC<{
           {selectedBuggy && calculatedETA && (
             <div className="mt-2 p-3 bg-slate-50 rounded-lg border border-slate-100">
               <p className="text-sm text-slate-700">
-                <span className="font-semibold">ETA:</span> ~{calculatedETA} mins
+                <span className="font-semibold">ETA:</span> ~{calculatedETA}{" "}
+                mins
               </p>
             </div>
           )}
@@ -1792,11 +1876,16 @@ const RequestFormPanel: React.FC<{
 
         {/* Action Buttons */}
         <div className="flex gap-3">
-          {mode === "edit" && onDelete && (
+          {mode === "edit" && onDelete && !isEmergencyMode && (
             <button
               type="button"
               onClick={() => {
-                if (request && window.confirm("Are you sure you want to delete this request?")) {
+                if (
+                  request &&
+                  window.confirm(
+                    "Are you sure you want to delete this request?"
+                  )
+                ) {
                   onDelete(request.id);
                   onCancel();
                 }
@@ -1806,24 +1895,29 @@ const RequestFormPanel: React.FC<{
               Delete Request
             </button>
           )}
-          <button
-            type="submit"
-            className={`flex-1 py-3 rounded-lg font-semibold text-white transition-colors ${
-              isEmergencyMode || mode === "emergency"
-                ? "bg-red-600 hover:bg-red-700"
+          {isEmergencyMode || mode === "emergency" ? (
+            <button
+              type="submit"
+              className="w-full py-3 rounded-lg font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors"
+            >
+              Create Emergency Request
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className={`flex-1 py-3 rounded-lg font-semibold text-white transition-colors ${
+                selectedBuggy
+                  ? "bg-[#0f3460] hover:bg-[#1a1a2e]"
+                  : "bg-[#efc07b] hover:bg-[#d4a85f] text-[#0f3460]"
+              }`}
+            >
+              {mode === "edit"
+                ? "Update Request"
                 : selectedBuggy
-                ? "bg-[#0f3460] hover:bg-[#1a1a2e]"
-                : "bg-[#efc07b] hover:bg-[#d4a85f] text-[#0f3460]"
-            }`}
-          >
-            {isEmergencyMode || mode === "emergency"
-              ? "Create Emergency Request"
-              : mode === "edit"
-              ? "Update Request"
-              : selectedBuggy
-              ? "Create & Assign"
-              : "Create Request"}
-          </button>
+                ? "Create & Assign"
+                : "Create Request"}
+            </button>
+          )}
         </div>
         {mode === "edit" && (
           <button
@@ -2374,7 +2468,9 @@ export const Requests: React.FC = () => {
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
   const [isEmergencyMode, setIsEmergencyMode] = useState(false);
-  const [panelMode, setPanelMode] = useState<"create" | "edit" | "emergency">("create");
+  const [panelMode, setPanelMode] = useState<"create" | "edit" | "emergency">(
+    "create"
+  );
   const [requests, setRequests] = useState<Request[]>(MOCK_REQUESTS);
   const zoneDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -2562,11 +2658,40 @@ export const Requests: React.FC = () => {
     }
   };
 
+  // Handle ESC key to exit emergency mode
+  useEffect(() => {
+    const handleEscKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && isEmergencyMode) {
+        setIsEmergencyMode(false);
+        setPanelMode("create");
+        if (selectedRequest) {
+          setSelectedRequest(null);
+        }
+      }
+    };
+
+    if (isEmergencyMode) {
+      document.addEventListener("keydown", handleEscKey);
+      return () => {
+        document.removeEventListener("keydown", handleEscKey);
+      };
+    }
+  }, [isEmergencyMode, selectedRequest]);
+
   const handleCancelEdit = () => {
     setSelectedRequest(null);
     setPanelMode("create");
     setIsPanelOpen(false);
     setIsEmergencyMode(false);
+  };
+
+  const handleCreateRequestWithReset = (requestData: Partial<Request>) => {
+    handleCreateRequest(requestData);
+    // Reset emergency mode after creating emergency request
+    if (isEmergencyMode) {
+      setIsEmergencyMode(false);
+      setPanelMode("create");
+    }
   };
 
   const clearAllFilters = () => {
@@ -2602,9 +2727,11 @@ export const Requests: React.FC = () => {
     return (
       <div className="flex h-[calc(100vh-64px)] overflow-hidden relative bg-slate-50">
         {/* LEFT SIDE - Request Cards */}
-        <div className={`flex-[2] flex flex-col overflow-hidden transition-all ${
-          isEmergencyMode ? "blur-sm pointer-events-none" : ""
-        }`}>
+        <div
+          className={`flex-[2] flex flex-col overflow-hidden transition-all ${
+            isEmergencyMode ? "blur-sm pointer-events-none" : ""
+          }`}
+        >
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {/* Pending */}
             {supervisorGroupedRequests[RequestStatus.Pending].length > 0 && (
@@ -2643,6 +2770,8 @@ export const Requests: React.FC = () => {
                               ? "assigned"
                               : request.status === RequestStatus.EnRoute
                               ? "en_route"
+                              : request.status === RequestStatus.Completed
+                              ? "completed"
                               : "completed"
                           }
                           fromLabel={request.pickupLocation}
@@ -2703,6 +2832,8 @@ export const Requests: React.FC = () => {
                               ? "assigned"
                               : request.status === RequestStatus.EnRoute
                               ? "en_route"
+                              : request.status === RequestStatus.Completed
+                              ? "completed"
                               : "completed"
                           }
                           fromLabel={request.pickupLocation}
@@ -2763,6 +2894,8 @@ export const Requests: React.FC = () => {
                               ? "assigned"
                               : request.status === RequestStatus.EnRoute
                               ? "en_route"
+                              : request.status === RequestStatus.Completed
+                              ? "completed"
                               : "completed"
                           }
                           fromLabel={request.pickupLocation}
@@ -2787,12 +2920,12 @@ export const Requests: React.FC = () => {
             )}
 
             {/* Completed */}
-            {supervisorGroupedRequests[RequestStatus.Completed].length > 0 && (
-              <div>
-                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
-                  Completed (
-                  {supervisorGroupedRequests[RequestStatus.Completed].length})
-                </h3>
+            <div>
+              <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                Completed (
+                {supervisorGroupedRequests[RequestStatus.Completed].length})
+              </h3>
+              {supervisorGroupedRequests[RequestStatus.Completed].length > 0 ? (
                 <div className="space-y-3">
                   {supervisorGroupedRequests[RequestStatus.Completed].map(
                     (request) => {
@@ -2823,6 +2956,8 @@ export const Requests: React.FC = () => {
                               ? "assigned"
                               : request.status === RequestStatus.EnRoute
                               ? "en_route"
+                              : request.status === RequestStatus.Completed
+                              ? "completed"
                               : "completed"
                           }
                           fromLabel={request.pickupLocation}
@@ -2842,32 +2977,43 @@ export const Requests: React.FC = () => {
                     }
                   )}
                 </div>
-              </div>
-            )}
+              ) : (
+                <p className="text-sm text-slate-500 italic">
+                  No completed requests
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
         {/* RIGHT SIDE - Unified Request Form Panel */}
-        <div className={`flex-[1] border-l border-slate-200 overflow-hidden relative transition-all ${
-          isEmergencyMode ? "border-red-500 border-2" : ""
-        }`}>
-          {/* Blur overlay for emergency mode */}
-          {isEmergencyMode && (
-            <div className="absolute inset-0 bg-black/20 backdrop-blur-sm z-10 pointer-events-none" />
-          )}
-          
+        <div
+          className="flex-[1] border-l border-slate-200 overflow-hidden relative transition-all duration-300"
+          style={
+            isEmergencyMode ? { backgroundColor: "rgba(255, 0, 0, 0.05)" } : {}
+          }
+        >
           {/* Emergency Button - Top Right */}
           <div className="absolute top-4 right-4 z-20">
             <button
               onClick={handleEmergencyToggle}
-              className={`w-12 h-12 rounded-full shadow-lg transition-all flex items-center justify-center ${
+              className={`px-4 py-2 rounded-full shadow-lg transition-all duration-300 flex items-center justify-center text-sm font-semibold ${
                 isEmergencyMode
-                  ? "bg-red-600 text-white hover:bg-red-700"
+                  ? "bg-slate-600 text-white hover:bg-slate-700"
                   : "bg-red-500 text-white hover:bg-red-600"
               }`}
-              title="Emergency Dispatch"
+              title={
+                isEmergencyMode ? "Close Emergency Mode" : "Emergency Dispatch"
+              }
             >
-              <AlertTriangle size={20} />
+              {isEmergencyMode ? (
+                <>
+                  <X size={16} className="mr-1" />
+                  Close
+                </>
+              ) : (
+                "Emergency"
+              )}
             </button>
           </div>
 
@@ -2879,7 +3025,7 @@ export const Requests: React.FC = () => {
               request={selectedRequest}
               isEmergencyMode={isEmergencyMode}
               onEmergencyToggle={handleEmergencyToggle}
-              onSubmit={handleCreateRequest}
+              onSubmit={handleCreateRequestWithReset}
               onUpdate={handleUpdateRequest}
               onDelete={handleDeleteRequest}
               onCancel={handleCancelEdit}

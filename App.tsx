@@ -28,6 +28,7 @@ import { DriverNotifications } from "./components/DriverNotifications";
 import { DriverNotificationPanel } from "./components/DriverNotificationPanel";
 import { MaintenanceDashboard } from "./components/MaintenanceDashboard";
 import { SupervisorDashboard } from "./components/SupervisorDashboard";
+import { SupervisorChat } from "./components/SupervisorChat";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { RoleProvider, useRole } from "./contexts/RoleContext";
 import {
@@ -279,7 +280,8 @@ const createMockNotifications = (): Notification[] => {
 const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
-  const [isDriverNotificationPanelOpen, setIsDriverNotificationPanelOpen] = useState(false);
+  const [isDriverNotificationPanelOpen, setIsDriverNotificationPanelOpen] =
+    useState(false);
   const [isRoleDrawerOpen, setIsRoleDrawerOpen] = useState(false);
   const { activeRole } = useRole();
   const [notifications, setNotifications] = useState<Notification[]>(
@@ -344,11 +346,23 @@ const AppContent: React.FC = () => {
     // Categorize and navigate
     const message = notification.message.toLowerCase();
 
-    if (notification.type === NotificationType.Supervisor || message.includes("message") || message.includes("instruction")) {
+    if (
+      notification.type === NotificationType.Supervisor ||
+      message.includes("message") ||
+      message.includes("instruction")
+    ) {
       setActiveTab("Chat");
-    } else if (notification.type === NotificationType.Maintenance || message.includes("buggy") || message.includes("battery")) {
+    } else if (
+      notification.type === NotificationType.Maintenance ||
+      message.includes("buggy") ||
+      message.includes("battery")
+    ) {
       setActiveTab("Buggy");
-    } else if (message.includes("task") || message.includes("assigned") || message.includes("pickup")) {
+    } else if (
+      message.includes("task") ||
+      message.includes("assigned") ||
+      message.includes("pickup")
+    ) {
       setActiveTab("Dashboard");
     } else {
       setActiveTab("Dashboard"); // Default
@@ -365,8 +379,8 @@ const AppContent: React.FC = () => {
   const navTabs = isDriver
     ? DRIVER_NAV_TABS
     : isSupervisor
-      ? OPS_NAV_TABS.filter(tab => tab.name !== "Map" && tab.name !== "Staff")
-      : OPS_NAV_TABS;
+    ? OPS_NAV_TABS.filter((tab) => tab.name !== "Map" && tab.name !== "Staff")
+    : OPS_NAV_TABS;
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-slate-50 font-inter text-slate-900">
@@ -594,13 +608,7 @@ const AppContent: React.FC = () => {
             {activeTab === "Staff" && <Staff />}
             {activeTab === "Requests" && <Requests />}
             {activeTab === "Chat" && activeRole === "zone_supervisor" && (
-              <div className="w-full px-6 py-6">
-                <div className="max-w-4xl mx-auto text-center py-20">
-                  <p className="text-slate-500">
-                    Supervisor Chat - Coming Soon
-                  </p>
-                </div>
-              </div>
+              <SupervisorChat />
             )}
           </>
         )}
