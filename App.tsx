@@ -28,6 +28,9 @@ import { DriverNotifications } from "./components/DriverNotifications";
 import { DriverNotificationPanel } from "./components/DriverNotificationPanel";
 import { MaintenanceDashboard } from "./components/MaintenanceDashboard";
 import { MaintenanceBuggies } from "./components/MaintenanceBuggies";
+import { MaintenanceStaff } from "./components/MaintenanceStaff";
+import { MaintenanceChat } from "./components/MaintenanceChat";
+import { MaintenanceNotificationPanel } from "./components/MaintenanceNotificationPanel";
 import { SupervisorDashboard } from "./components/SupervisorDashboard";
 import { SupervisorChat } from "./components/SupervisorChat";
 import { AdminDashboard } from "./components/AdminDashboard";
@@ -64,7 +67,6 @@ const MAINTENANCE_NAV_TABS = [
   { name: "Buggies", icon: Car },
   { name: "Staff", icon: Users },
   { name: "Chat", icon: MessageCircle },
-  { name: "Notifications", icon: Bell },
 ];
 
 // Helper function to format timestamps
@@ -234,16 +236,15 @@ const createMockNotifications = (): Notification[] => {
       isRead: true,
       relatedRequestId: "R010",
     },
-    // Maintenance
+    // Maintenance - New maintenance request
     {
       id: "N009",
       type: NotificationType.Maintenance,
       priority: NotificationPriority.Critical,
-      title: "Buggy Maintenance Required",
-      message:
-        "Buggy A3 requires immediate maintenance. Low battery and mechanical issues reported.",
-      zone: ZoneId.A,
-      raisedBy: RequestRaisedBy.Maintenance,
+      title: "New Maintenance Request",
+      message: "Buggy B12 breakdown in Zone C. Emergency maintenance required.",
+      zone: ZoneId.C,
+      raisedBy: RequestRaisedBy.Driver,
       timestamp: new Date(now.getTime() - 3 * 60000).toISOString(), // 3 mins ago
       displayTime: formatTimestamp(
         new Date(now.getTime() - 3 * 60000).toISOString()
@@ -254,27 +255,145 @@ const createMockNotifications = (): Notification[] => {
     {
       id: "N010",
       type: NotificationType.Maintenance,
-      priority: NotificationPriority.Normal,
-      title: "Charging Station Repair",
-      message:
-        "Charging station repair in progress at Zone D. Assigned to driver Patricia Moore.",
-      zone: ZoneId.D,
-      raisedBy: RequestRaisedBy.Maintenance,
-      timestamp: new Date(now.getTime() - 7 * 60000).toISOString(), // 7 mins ago
+      priority: NotificationPriority.High,
+      title: "New Maintenance Request",
+      message: "Buggy A3 requires battery replacement. Low battery reported.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Driver,
+      timestamp: new Date(now.getTime() - 15 * 60000).toISOString(), // 15 mins ago
       displayTime: formatTimestamp(
-        new Date(now.getTime() - 7 * 60000).toISOString()
+        new Date(now.getTime() - 15 * 60000).toISOString()
       ),
       isRead: false,
       relatedRequestId: "R012",
     },
+    // Maintenance - Emergency upgrade
     {
       id: "N011",
       type: NotificationType.Maintenance,
-      priority: NotificationPriority.Normal,
-      title: "Scheduled Maintenance",
+      priority: NotificationPriority.Critical,
+      title: "Emergency Upgrade Required",
       message:
-        "Routine maintenance scheduled for Buggy #12 has been completed.",
+        "Buggy D2 emergency upgrade: Electrical fault in control panel. Immediate attention needed.",
+      zone: ZoneId.D,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 5 * 60000).toISOString(), // 5 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 5 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R013",
+    },
+    // Maintenance - Task assigned
+    {
+      id: "N012",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.High,
+      title: "Task Assigned",
+      message:
+        "Buggy C5 tyre replacement task assigned to you. Deadline: 2 hours.",
+      zone: ZoneId.C,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 10 * 60000).toISOString(), // 10 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 10 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R014",
+    },
+    // Maintenance - Task reassigned
+    {
+      id: "N013",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "Task Reassigned",
+      message:
+        "Buggy E1 cleaning task has been reassigned to another technician.",
+      zone: ZoneId.E,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 20 * 60000).toISOString(), // 20 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 20 * 60000).toISOString()
+      ),
+      isRead: true,
+      relatedRequestId: "R015",
+    },
+    // Maintenance - Supervisor comment
+    {
+      id: "N014",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "New Comment Added",
+      message:
+        "Supervisor added comment on Buggy B3: 'Please check motor bearings before completion.'",
       zone: ZoneId.B,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 8 * 60000).toISOString(), // 8 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 8 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R016",
+    },
+    // Maintenance - Driver adds details/photos
+    {
+      id: "N015",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "New Details Added",
+      message:
+        "Driver added photos and details for Buggy F4. Check updated information.",
+      zone: ZoneId.F,
+      raisedBy: RequestRaisedBy.Driver,
+      timestamp: new Date(now.getTime() - 12 * 60000).toISOString(), // 12 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 12 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R017",
+    },
+    // Maintenance - Parts request approved
+    {
+      id: "N016",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "Parts Request Approved",
+      message:
+        "Parts request for Buggy D2 approved. Control Panel and Wiring Harness ordered.",
+      zone: ZoneId.D,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 30 * 60000).toISOString(), // 30 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 30 * 60000).toISOString()
+      ),
+      isRead: true,
+      relatedRequestId: "R018",
+    },
+    // Maintenance - Deadline approaching
+    {
+      id: "N017",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.High,
+      title: "Deadline Approaching",
+      message:
+        "Buggy A3 maintenance deadline approaching in 1 hour. Please complete task soon.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 2 * 60000).toISOString(), // 2 mins ago
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 2 * 60000).toISOString()
+      ),
+      isRead: false,
+      relatedRequestId: "R019",
+    },
+    {
+      id: "N018",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "Scheduled Maintenance Completed",
+      message:
+        "Routine maintenance for Buggy E1 has been completed successfully.",
+      zone: ZoneId.E,
       raisedBy: RequestRaisedBy.Maintenance,
       timestamp: new Date(now.getTime() - 60 * 60000).toISOString(), // 1 hour ago
       displayTime: formatTimestamp(
@@ -349,6 +468,33 @@ const AppContent: React.FC = () => {
     setActiveTab("Dashboard");
     setIsNotificationPanelOpen(false);
     // TODO: Implement map navigation with zone highlight
+  };
+
+  // Handle maintenance notification click - opens buggy detail panel
+  const handleMaintenanceNotificationClick = (notification: Notification) => {
+    // Extract buggy ID from notification message
+    const buggyIdMatch =
+      notification.message.match(/Buggy\s+([A-Z]\d+)/i) ||
+      notification.message.match(/([A-Z]\d+)/);
+    const buggyId = buggyIdMatch ? buggyIdMatch[1] : null;
+
+    if (buggyId) {
+      // Switch to Buggies tab if not already there
+      if (activeTab !== "Buggies") {
+        setActiveTab("Buggies");
+      }
+      // Dispatch custom event to open buggy detail panel
+      window.dispatchEvent(
+        new CustomEvent("openBuggyDetail", { detail: { buggyId } })
+      );
+      // Close notification panel
+      setIsNotificationPanelOpen(false);
+    }
+  };
+
+  // Handle mark all as read
+  const handleMarkAllAsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
   };
 
   // Handle driver notification click
@@ -464,7 +610,11 @@ const AppContent: React.FC = () => {
                   });
                 }}
                 className={`
-                  flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300
+                  flex items-center ${
+                    tab.name === "Notifications" ? "justify-center" : ""
+                  } gap-2 ${
+                  tab.name === "Notifications" ? "px-2" : "px-4"
+                } py-2 rounded-full text-sm font-medium transition-all duration-300
                   ${
                     isActive
                       ? isDriver
@@ -484,7 +634,7 @@ const AppContent: React.FC = () => {
                       : ""
                   }
                 />
-                {tab.name}
+                {tab.name !== "Notifications" && tab.name}
               </button>
             );
           })}
@@ -516,6 +666,21 @@ const AppContent: React.FC = () => {
 
           {/* Notifications Badge - Only show for non-driver and non-maintenance (they have Notifications tab) */}
           {!isDriver && !isMaintenance && (
+            <button
+              onClick={() =>
+                setIsNotificationPanelOpen(!isNotificationPanelOpen)
+              }
+              className="relative p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white ml-2 transition-colors"
+            >
+              <Bell size={18} />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              )}
+            </button>
+          )}
+
+          {/* Notifications Badge - Maintenance Staff (bell icon only) */}
+          {isMaintenance && (
             <button
               onClick={() =>
                 setIsNotificationPanelOpen(!isNotificationPanelOpen)
@@ -629,34 +794,42 @@ const AppContent: React.FC = () => {
                 <Buggies />
               ))}
             {activeTab === "Drivers" && <Drivers />}
-            {activeTab === "Staff" && <Staff />}
+            {activeTab === "Staff" &&
+              (activeRole === "maintenance_staff" ? (
+                <MaintenanceStaff />
+              ) : (
+                <Staff />
+              ))}
             {activeTab === "Requests" && <Requests />}
             {activeTab === "Chat" &&
-              (activeRole === "zone_supervisor" ||
-                activeRole === "maintenance_staff") && <SupervisorChat />}
-            {activeTab === "Notifications" &&
-              activeRole === "maintenance_staff" && (
-                <div className="w-full px-6 py-6">
-                  <NotificationsPanel
-                    notifications={notifications}
-                    onClose={() => setIsNotificationPanelOpen(false)}
-                    onMarkAsRead={handleMarkAsRead}
-                    onAssignBuggy={handleAssignBuggy}
-                  />
-                </div>
-              )}
+              (activeRole === "zone_supervisor" ? (
+                <SupervisorChat />
+              ) : activeRole === "maintenance_staff" ? (
+                <MaintenanceChat />
+              ) : null)}
           </>
         )}
       </main>
 
-      {/* Notification Panel - Only for non-driver roles */}
-      {!isDriver && isNotificationPanelOpen && (
+      {/* Notification Panel - Only for non-driver and non-maintenance roles */}
+      {!isDriver && !isMaintenance && isNotificationPanelOpen && (
         <NotificationsPanel
           notifications={notifications}
           onClose={() => setIsNotificationPanelOpen(false)}
           onMarkAsRead={handleMarkAsRead}
           onAssignBuggy={handleAssignBuggy}
           onViewOnMap={handleViewOnMap}
+        />
+      )}
+
+      {/* Maintenance Notification Panel */}
+      {isMaintenance && isNotificationPanelOpen && (
+        <MaintenanceNotificationPanel
+          notifications={notifications}
+          onClose={() => setIsNotificationPanelOpen(false)}
+          onMarkAsRead={handleMarkAsRead}
+          onMarkAllAsRead={handleMarkAllAsRead}
+          onNotificationClick={handleMaintenanceNotificationClick}
         />
       )}
 

@@ -1,7 +1,6 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Search,
-  Filter,
   Car,
   Battery,
   Wrench,
@@ -16,7 +15,6 @@ import {
   Package,
   Zap,
   Settings,
-  ChevronDown,
   X,
   Image as ImageIcon,
   FileText,
@@ -629,14 +627,24 @@ export const MaintenanceBuggies: React.FC = () => {
   const [selectedBuggy, setSelectedBuggy] = useState<MaintenanceBuggy | null>(
     null
   );
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [activeFilters, setActiveFilters] = useState<{
-    priority?: string;
-    status?: string;
-    zone?: string;
-    technician?: string;
-  }>({});
-  const filterRef = useRef<HTMLDivElement>(null);
+
+  // Listen for custom event to open buggy detail panel
+  useEffect(() => {
+    const handleOpenBuggyDetail = (e: Event) => {
+      const customEvent = e as CustomEvent<{ buggyId: string }>;
+      const buggyId = customEvent.detail?.buggyId;
+      if (buggyId) {
+        const buggy = MOCK_MAINTENANCE_BUGGIES.find((b) => b.id === buggyId);
+        if (buggy) {
+          setSelectedBuggy(buggy);
+        }
+      }
+    };
+    window.addEventListener("openBuggyDetail", handleOpenBuggyDetail);
+    return () => {
+      window.removeEventListener("openBuggyDetail", handleOpenBuggyDetail);
+    };
+  }, []);
 
   // Prevent body scroll when panel is open
   useEffect(() => {
@@ -669,7 +677,7 @@ export const MaintenanceBuggies: React.FC = () => {
     );
   }, [selectedCategory]);
 
-  // Apply search and filters
+  // Apply search filter
   const filteredBuggies = useMemo(() => {
     return filteredByCategory.filter((buggy) => {
       // Search filter
@@ -677,34 +685,9 @@ export const MaintenanceBuggies: React.FC = () => {
         buggy.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         buggy.issueSummary.toLowerCase().includes(searchQuery.toLowerCase());
 
-      if (!matchesSearch) return false;
-
-      // Priority filter
-      if (activeFilters.priority && buggy.priority !== activeFilters.priority) {
-        return false;
-      }
-
-      // Status filter
-      if (activeFilters.status && buggy.status !== activeFilters.status) {
-        return false;
-      }
-
-      // Zone filter
-      if (activeFilters.zone && buggy.zone !== activeFilters.zone) {
-        return false;
-      }
-
-      // Technician filter
-      if (
-        activeFilters.technician &&
-        buggy.assignedTechnician !== activeFilters.technician
-      ) {
-        return false;
-      }
-
-      return true;
+      return matchesSearch;
     });
-  }, [filteredByCategory, searchQuery, activeFilters]);
+  }, [filteredByCategory, searchQuery]);
 
   // Group by maintenance type
   const groupedBuggies = useMemo(() => {
@@ -740,21 +723,6 @@ export const MaintenanceBuggies: React.FC = () => {
     ).length;
 
     return { total, breakdowns, battery, tyre, cleaning };
-  }, []);
-
-  // Close filter dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        filterRef.current &&
-        !filterRef.current.contains(event.target as Node)
-      ) {
-        setIsFilterOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   return (
@@ -961,144 +929,19 @@ export const MaintenanceBuggies: React.FC = () => {
           </button>
         </div>
 
-        {/* Search and Filter Bar */}
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1">
-            <Search
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-              size={20}
-            />
-            <input
-              type="text"
-              placeholder="Search buggy ID or issue..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#efc07b] shadow-sm transition-all"
-            />
-          </div>
-          <div className="relative" ref={filterRef}>
-            <button
-              onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className={`
-              flex items-center gap-2 px-4 py-3 rounded-xl border text-sm font-semibold transition-all
-              ${
-                Object.keys(activeFilters).length > 0
-                  ? "bg-[#efc07b] text-[#0f3460] border-[#efc07b]"
-                  : "bg-white text-slate-600 border-slate-200 hover:border-[#efc07b]/50"
-              }
-            `}
-            >
-              <Filter size={16} />
-              Filters
-              {Object.keys(activeFilters).length > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#0f3460] text-white text-xs">
-                  {Object.keys(activeFilters).length}
-                </span>
-              )}
-            </button>
-            {isFilterOpen && (
-              <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg z-50 p-4 space-y-4">
-                {/* Priority Filter */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-2">
-                    Priority
-                  </label>
-                  <select
-                    value={activeFilters.priority || ""}
-                    onChange={(e) =>
-                      setActiveFilters((prev) => ({
-                        ...prev,
-                        priority: e.target.value || undefined,
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
-                  >
-                    <option value="">All Priorities</option>
-                    <option value="Critical">Critical</option>
-                    <option value="High">High</option>
-                    <option value="Normal">Normal</option>
-                    <option value="Low">Low</option>
-                  </select>
-                </div>
-                {/* Status Filter */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-2">
-                    Status
-                  </label>
-                  <select
-                    value={activeFilters.status || ""}
-                    onChange={(e) =>
-                      setActiveFilters((prev) => ({
-                        ...prev,
-                        status: e.target.value || undefined,
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
-                  >
-                    <option value="">All Statuses</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Assigned">Assigned</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Waiting for Parts">Waiting for Parts</option>
-                    <option value="Completed">Completed</option>
-                  </select>
-                </div>
-                {/* Zone Filter */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-2">
-                    Zone
-                  </label>
-                  <select
-                    value={activeFilters.zone || ""}
-                    onChange={(e) =>
-                      setActiveFilters((prev) => ({
-                        ...prev,
-                        zone: e.target.value || undefined,
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
-                  >
-                    <option value="">All Zones</option>
-                    {Object.values(ZoneId).map((zone) => (
-                      <option key={zone} value={zone}>
-                        Zone {zone}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {/* Technician Filter */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-2">
-                    Technician
-                  </label>
-                  <select
-                    value={activeFilters.technician || ""}
-                    onChange={(e) =>
-                      setActiveFilters((prev) => ({
-                        ...prev,
-                        technician: e.target.value || undefined,
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
-                  >
-                    <option value="">All Technicians</option>
-                    <option value="John Smith">John Smith</option>
-                    <option value="Mike Johnson">Mike Johnson</option>
-                    <option value="Sarah Williams">Sarah Williams</option>
-                  </select>
-                </div>
-                {/* Clear Filters */}
-                {Object.keys(activeFilters).length > 0 && (
-                  <button
-                    onClick={() => setActiveFilters({})}
-                    className="w-full py-2 text-xs text-red-500 hover:text-red-600 font-semibold"
-                  >
-                    Clear All Filters
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+        {/* Search Bar */}
+        <div className="relative w-full">
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            size={20}
+          />
+          <input
+            type="text"
+            placeholder="Search buggy ID or issue..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-12 pr-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#efc07b] shadow-sm transition-all"
+          />
         </div>
 
         {/* Buggy Cards - Grouped by Maintenance Type */}
