@@ -216,20 +216,22 @@ export const MaintenanceNotificationPanel: React.FC<
                     {/* Buggy ID and Zone */}
                     <div className="flex items-center gap-3 mb-2">
                       {buggyId && (
-                        <div className="flex items-center gap-1.5">
-                          <Car size={14} className="text-slate-500" />
-                          <span className="text-xs font-semibold text-slate-700">
-                            Buggy {buggyId}
-                          </span>
-                        </div>
-                      )}
-                      {notification.zone && (
-                        <div className="flex items-center gap-1.5">
-                          <MapPin size={14} className="text-slate-500" />
-                          <span className="text-xs font-semibold text-slate-600">
-                            Zone {notification.zone}
-                          </span>
-                        </div>
+                        <>
+                          <div className="flex items-center gap-1.5">
+                            <Car size={14} className="text-slate-500" />
+                            <span className="text-xs font-semibold text-slate-700">
+                              Buggy {buggyId}
+                            </span>
+                          </div>
+                          {notification.zone && (
+                            <div className="flex items-center gap-1.5">
+                              <MapPin size={14} className="text-slate-500" />
+                              <span className="text-xs font-semibold text-slate-600">
+                                Zone {notification.zone}
+                              </span>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
 
