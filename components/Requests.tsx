@@ -3136,7 +3136,7 @@ export const Requests: React.FC = () => {
     <div className="flex h-[calc(100vh-64px)] overflow-hidden relative bg-slate-50">
       {/* MAIN CONTENT AREA */}
       <div
-        className={`flex-1 flex flex-col gap-6 p-6 overflow-y-auto transition-all duration-300 ${
+        className={`flex-[2] flex flex-col gap-6 p-6 overflow-y-auto transition-all duration-300 ${
           isPanelOpen ? "mr-[400px]" : ""
         }`}
       >
@@ -3580,7 +3580,54 @@ export const Requests: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. RIGHT SIDE PANEL (SLIDE-IN) */}
+      {/* RIGHT SIDE - Create Request Panel (Fixed) */}
+      <div
+        className="flex-[1] border-l border-slate-200 overflow-hidden relative transition-all duration-300"
+        style={
+          isEmergencyMode ? { backgroundColor: "rgba(255, 0, 0, 0.05)" } : {}
+        }
+      >
+        {/* Emergency Button - Top Right */}
+        <div className="absolute top-4 right-4 z-20">
+          <button
+            onClick={handleEmergencyToggle}
+            className={`px-4 py-2 rounded-full shadow-lg transition-all duration-300 flex items-center justify-center text-sm font-semibold ${
+              isEmergencyMode
+                ? "bg-slate-600 text-white hover:bg-slate-700"
+                : "bg-red-500 text-white hover:bg-red-600"
+            }`}
+            title={
+              isEmergencyMode ? "Close Emergency Mode" : "Emergency Dispatch"
+            }
+          >
+            {isEmergencyMode ? (
+              <>
+                <X size={16} className="mr-1" />
+                Close
+              </>
+            ) : (
+              "Emergency"
+            )}
+          </button>
+        </div>
+
+        {/* Form Panel */}
+        <div className="h-full overflow-y-auto">
+          <RequestFormPanel
+            supervisorZone={null}
+            mode={panelMode}
+            request={selectedRequest}
+            isEmergencyMode={isEmergencyMode}
+            onEmergencyToggle={handleEmergencyToggle}
+            onSubmit={handleCreateRequestWithReset}
+            onUpdate={handleUpdateRequest}
+            onDelete={handleDeleteRequest}
+            onCancel={handleCancelEdit}
+          />
+        </div>
+      </div>
+
+      {/* 4. RIGHT SIDE PANEL (SLIDE-IN) - Request Details */}
       {selectedRequest && (
         <div
           className={`

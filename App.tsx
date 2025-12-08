@@ -40,6 +40,7 @@ import { AdminUsers } from "./components/AdminUsers";
 import { AdminSystem } from "./components/AdminSystem";
 import { AdminLog } from "./components/AdminLog";
 import { AdminChat } from "./components/AdminChat";
+import { OperationsManagerChat } from "./components/OperationsManagerChat";
 import { RoleProvider, useRole } from "./contexts/RoleContext";
 import {
   Notification,
@@ -57,6 +58,7 @@ const OPS_NAV_TABS = [
   { name: "Drivers", icon: Users },
   { name: "Staff", icon: Briefcase },
   { name: "Requests", icon: FileText },
+  { name: "Chat", icon: MessageCircle },
 ];
 
 // Define the navigation tabs for Driver
@@ -763,11 +765,28 @@ const createMockNotifications = (): Notification[] => {
   return notifications;
 };
 
+// Helper function to get the first tab name for a role
+const getFirstTabForRole = (role: string): string => {
+  if (role === "driver") {
+    return DRIVER_NAV_TABS[0]?.name || "Dashboard";
+  } else if (role === "zone_supervisor") {
+    return (
+      OPS_NAV_TABS.filter(
+        (tab) => tab.name !== "Map" && tab.name !== "Staff"
+      )[0]?.name || "Dashboard"
+    );
+  } else if (role === "maintenance_staff") {
+    return MAINTENANCE_NAV_TABS[0]?.name || "Dashboard";
+  } else if (role === "admin") {
+    return ADMIN_NAV_TABS[0]?.name || "Users";
+  } else {
+    return OPS_NAV_TABS[0]?.name || "Dashboard";
+  }
+};
+
 const AppContent: React.FC = () => {
   const { activeRole } = useRole();
-  const [activeTab, setActiveTab] = useState(
-    activeRole === "admin" ? "Users" : "Dashboard"
-  );
+  const [activeTab, setActiveTab] = useState(getFirstTabForRole(activeRole));
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
   const [isDriverNotificationPanelOpen, setIsDriverNotificationPanelOpen] =
     useState(false);
@@ -778,13 +797,15 @@ const AppContent: React.FC = () => {
       : createMockNotifications()
   );
 
-  // Update notifications when role changes
+  // Update notifications and activeTab when role changes
   useEffect(() => {
     setNotifications(
       activeRole === "admin"
         ? createAdminNotifications()
         : createMockNotifications()
     );
+    // Reset to first tab when role changes
+    setActiveTab(getFirstTabForRole(activeRole));
   }, [activeRole]);
 
   // Listen for custom event to switch to Map tab
@@ -946,6 +967,8 @@ const AppContent: React.FC = () => {
     ? MAINTENANCE_NAV_TABS
     : isAdmin
     ? ADMIN_NAV_TABS
+    : activeRole === "operations_manager"
+    ? OPS_NAV_TABS.filter((tab) => tab.name !== "Map")
     : OPS_NAV_TABS;
 
   return (
@@ -1232,6 +1255,8 @@ const AppContent: React.FC = () => {
                 <MaintenanceChat />
               ) : activeRole === "admin" ? (
                 <AdminChat />
+              ) : activeRole === "operations_manager" ? (
+                <OperationsManagerChat />
               ) : null)}
             {activeTab === "Users" && activeRole === "admin" && <AdminUsers />}
             {activeTab === "System" && activeRole === "admin" && (
