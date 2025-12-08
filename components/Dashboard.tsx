@@ -1403,6 +1403,121 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
           </GlassCard>
+
+          {/* Map Legend - Buggy Status */}
+          <GlassCard className="w-full p-4">
+            <div className="flex flex-col items-center gap-3">
+              <h3
+                className="text-sm font-manrope font-semibold uppercase tracking-wider"
+                style={{ color: THEME.accent }}
+              >
+                Map Legend – Buggy Status
+              </h3>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                {/* Available / Idle */}
+                <div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10"
+                  style={{ backgroundColor: `${THEME.success}20` }}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: THEME.success }}
+                  ></div>
+                  <span
+                    className="text-xs font-semibold font-inter"
+                    style={{ color: THEME.textMain }}
+                  >
+                    Available / Idle
+                  </span>
+                </div>
+
+                {/* On Trip / En Route */}
+                <div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10"
+                  style={{ backgroundColor: `${THEME.info}20` }}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: THEME.info }}
+                  ></div>
+                  <span
+                    className="text-xs font-semibold font-inter"
+                    style={{ color: THEME.textMain }}
+                  >
+                    On Trip / En Route
+                  </span>
+                </div>
+
+                {/* Charging */}
+                <div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10"
+                  style={{ backgroundColor: `${THEME.warning}20` }}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: THEME.warning }}
+                  ></div>
+                  <span
+                    className="text-xs font-semibold font-inter"
+                    style={{ color: THEME.textMain }}
+                  >
+                    Charging
+                  </span>
+                </div>
+
+                {/* Unassigned (Driver Required) */}
+                <div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10"
+                  style={{ backgroundColor: `#F6A72320` }}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: "#F6A723" }}
+                  ></div>
+                  <span
+                    className="text-xs font-semibold font-inter"
+                    style={{ color: THEME.textMain }}
+                  >
+                    Unassigned (Driver Required)
+                  </span>
+                </div>
+
+                {/* Needs Maintenance / Breakdown */}
+                <div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10"
+                  style={{ backgroundColor: `${THEME.error}20` }}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: THEME.error }}
+                  ></div>
+                  <span
+                    className="text-xs font-semibold font-inter"
+                    style={{ color: THEME.textMain }}
+                  >
+                    Needs Maintenance / Breakdown
+                  </span>
+                </div>
+
+                {/* Offline / Not Reporting */}
+                <div
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10"
+                  style={{ backgroundColor: `${THEME.textMuted}20` }}
+                >
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: THEME.textMuted }}
+                  ></div>
+                  <span
+                    className="text-xs font-semibold font-inter"
+                    style={{ color: THEME.textMain }}
+                  >
+                    Offline / Not Reporting
+                  </span>
+                </div>
+              </div>
+            </div>
+          </GlassCard>
         </div>
 
         {/* Right Column: Stats - Stack vertically */}
