@@ -290,6 +290,7 @@ let supervisorEmployeeIdCounter = 100;
 export const generateSupervisors = () => {
   const supervisors: any[] = [];
 
+  // Zone Supervisors
   ZONE_SUPERVISORS.forEach(({ name, zone }) => {
     supervisors.push({
       id: `S${String(supervisorIdCounter).padStart(3, "0")}`,
@@ -310,6 +311,36 @@ export const generateSupervisors = () => {
     supervisorEmployeeIdCounter++;
   });
 
+  // Assistant Supervisors (one per zone)
+  const assistantSupervisors = [
+    { name: "Rajesh P.", zone: ZoneId.A },
+    { name: "Sophia M.", zone: ZoneId.B },
+    { name: "Kiran V.", zone: ZoneId.C },
+    { name: "David L.", zone: ZoneId.D },
+    { name: "Anita R.", zone: ZoneId.E },
+    { name: "Michael T.", zone: ZoneId.F },
+  ];
+
+  assistantSupervisors.forEach(({ name, zone }) => {
+    supervisors.push({
+      id: `S${String(supervisorIdCounter).padStart(3, "0")}`,
+      name,
+      employeeId: generateEmployeeId(supervisorEmployeeIdCounter),
+      avatar: `https://i.pravatar.cc/150?img=${supervisorIdCounter + 50}`,
+      role: StaffRole.Supervisor,
+      status: StaffStatus.Active,
+      assignedBuggy: null,
+      currentTask: null,
+      lastUpdated: "Just now",
+      contactNumber: generatePhone(supervisorEmployeeIdCounter),
+      assignedZone: zone,
+      supervisorType: "Assistant Supervisor",
+      taskHistory: [],
+    });
+    supervisorIdCounter++;
+    supervisorEmployeeIdCounter++;
+  });
+
   return supervisors;
 };
 
@@ -322,21 +353,185 @@ let maintenanceEmployeeIdCounter = 200;
 export const generateMaintenanceStaff = () => {
   const maintenance: any[] = [];
 
+  // Map names to avatar image IDs (using pravatar for placeholder images)
+  const avatarImageIds: Record<string, number> = {
+    "Suresh P.": 60,
+    "Daniel Cho": 61,
+    "Abhinav Rao": 62,
+    "Mohd. Irfan": 63,
+    "Kavya D.": 64,
+    "George L.": 65,
+  };
+
+  // Task data for each staff member
+  const staffTaskData: Record<string, {
+    status: StaffStatus;
+    lastUpdated: string;
+    tasks: Array<{
+      title: string;
+      status: string;
+      raised: string;
+      eta: string;
+    }>;
+  }> = {
+    "Suresh P.": {
+      status: StaffStatus.Active,
+      lastUpdated: "Just now",
+      tasks: [
+        {
+          title: "Battery replacement – Buggy A3",
+          status: "In Progress",
+          raised: "2 hours ago",
+          eta: "3 hours"
+        }
+      ]
+    },
+    "Daniel Cho": {
+      status: StaffStatus.Active,
+      lastUpdated: "Just now",
+      tasks: [
+        {
+          title: "Brake inspection – Buggy C7",
+          status: "Assigned",
+          raised: "1 hour ago",
+          eta: "Pending"
+        },
+        {
+          title: "Tyre pressure check – Buggy B2",
+          status: "Scheduled",
+          raised: "Today",
+          eta: "2 hours"
+        }
+      ]
+    },
+    "Abhinav Rao": {
+      status: StaffStatus.Active,
+      lastUpdated: "Just now",
+      tasks: [
+        {
+          title: "Control panel electronics fault – Buggy D2",
+          status: "Waiting for Parts",
+          raised: "5 hours ago",
+          eta: "Pending parts"
+        }
+      ]
+    },
+    "Mohd. Irfan": {
+      status: StaffStatus.Break,
+      lastUpdated: "12 mins ago",
+      tasks: [
+        {
+          title: "Motor inspection – Buggy B3",
+          status: "Assigned",
+          raised: "3 hours ago",
+          eta: "6 hours"
+        }
+      ]
+    },
+    "Kavya D.": {
+      status: StaffStatus.Active,
+      lastUpdated: "Just now",
+      tasks: [
+        {
+          title: "Cleaning & reset – Buggy E5",
+          status: "In Progress",
+          raised: "30 mins ago",
+          eta: "1 hour"
+        },
+        {
+          title: "Battery diagnostics – Buggy A9",
+          status: "Queued",
+          raised: "Today",
+          eta: "4 hours"
+        }
+      ]
+    },
+    "George L.": {
+      status: StaffStatus.Active,
+      lastUpdated: "Just now",
+      tasks: [
+        {
+          title: "Tyre replacement – Buggy F1",
+          status: "In Progress",
+          raised: "1 hour ago",
+          eta: "2 hours"
+        }
+      ]
+    }
+  };
+
+  // Helper function to extract buggy ID from title
+  const extractBuggyId = (title: string): string => {
+    const match = title.match(/Buggy\s+([A-Z]\d+)/i);
+    return match ? match[1] : "";
+  };
+
+  // Helper function to determine maintenance type from title
+  const getMaintenanceType = (title: string): string => {
+    const lower = title.toLowerCase();
+    if (lower.includes("battery")) return "Battery";
+    if (lower.includes("tyre") || lower.includes("tire")) return "Tyre";
+    if (lower.includes("brake")) return "Mechanical";
+    if (lower.includes("cleaning")) return "Cleaning";
+    if (lower.includes("electronics") || lower.includes("control panel")) return "Electrical";
+    if (lower.includes("motor")) return "Mechanical";
+    if (lower.includes("scheduled") || lower.includes("inspection")) return "Scheduled";
+    return "Breakdown";
+  };
+
+  // Helper function to map status
+  const mapTaskStatus = (status: string): "Pending" | "In Progress" | "Waiting for Parts" | "Completed" => {
+    if (status === "In Progress") return "In Progress";
+    if (status === "Waiting for Parts") return "Waiting for Parts";
+    if (status === "Assigned" || status === "Scheduled" || status === "Queued") return "Pending";
+    return "Pending";
+  };
+
+  // Helper function to determine priority
+  const getPriority = (status: string, title: string): "Critical" | "High" | "Normal" | "Low" => {
+    if (status === "In Progress") return "High";
+    if (status === "Waiting for Parts") return "High";
+    if (title.toLowerCase().includes("critical") || title.toLowerCase().includes("emergency")) return "Critical";
+    return "Normal";
+  };
+
   MAINTENANCE_STAFF.forEach((name) => {
+    const taskData = staffTaskData[name] || {
+      status: StaffStatus.Active,
+      lastUpdated: "Just now",
+      tasks: []
+    };
+
+    const taskList = taskData.tasks.map((task) => ({
+      buggyId: extractBuggyId(task.title),
+      issueType: task.title.split("–")[0].trim(),
+      status: mapTaskStatus(task.status),
+      eta: task.eta,
+      priority: getPriority(task.status, task.title),
+      maintenanceType: getMaintenanceType(task.title) as any,
+      issueSummary: task.title,
+      taskStartTime: task.raised
+    }));
+
+    const primaryBuggy = taskList.length > 0 ? taskList[0].buggyId : null;
+    const currentTaskText = taskList.length > 0 ? taskList[0].issueSummary : "No assigned tasks";
+
     maintenance.push({
       id: `M${String(maintenanceIdCounter).padStart(3, "0")}`,
       name,
       employeeId: generateEmployeeId(maintenanceEmployeeIdCounter),
-      avatar: `https://i.pravatar.cc/150?img=${maintenanceIdCounter + 100}`,
+      avatar: `https://i.pravatar.cc/150?img=${avatarImageIds[name] || (maintenanceIdCounter + 100)}`,
       role: StaffRole.Maintenance,
-      status: StaffStatus.Active,
-      assignedBuggy: null,
-      currentTask: null,
-      lastUpdated: "Just now",
+      status: taskData.status,
+      assignedBuggy: primaryBuggy,
+      currentTask: currentTaskText,
+      lastUpdated: taskData.lastUpdated,
       contactNumber: generatePhone(maintenanceEmployeeIdCounter),
       assignedZone: null,
       supervisorType: null,
       taskHistory: [],
+      taskList: taskList,
+      currentTaskPriority: taskList.length > 0 ? taskList[0].priority : undefined,
     });
     maintenanceIdCounter++;
     maintenanceEmployeeIdCounter++;

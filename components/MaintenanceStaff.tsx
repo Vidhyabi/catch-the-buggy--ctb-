@@ -151,7 +151,7 @@ const MaintenanceStaffRow: React.FC<{
 
   return (
     <div
-      className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-all cursor-pointer border-2 flex items-center gap-4 group"
+      className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-all cursor-pointer border-2 flex items-center gap-4 group relative"
       style={{
         borderColor: priorityColor || "rgb(226, 232, 240)",
         boxShadow: priorityColor
@@ -168,7 +168,7 @@ const MaintenanceStaffRow: React.FC<{
       />
 
       {/* Center: Staff Info and Task Details */}
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 pr-32">
         <div className="flex items-center gap-3 mb-2">
           <div>
             <h3 className="text-base font-manrope font-bold text-[#0f3460]">
@@ -245,18 +245,9 @@ const MaintenanceStaffRow: React.FC<{
         )}
       </div>
 
-      {/* Right: Priority Glow + Actions */}
-      <div className="flex items-center gap-3 flex-shrink-0">
-        {priorityColor && (
-          <div
-            className="w-1 h-16 rounded-full"
-            style={{
-              backgroundColor: priorityColor,
-              boxShadow: `0 0 8px ${priorityColor}80`,
-            }}
-          />
-        )}
-        <div className="flex flex-col gap-2">
+      {/* Bottom-Right: Action Buttons */}
+      <div className="absolute bottom-4 right-5 flex items-center gap-3">
+        <div className="flex items-center gap-3">
           {primaryTask && (
             <button
               className="px-3 py-1.5 bg-[#0f3460] text-white text-xs font-semibold rounded-lg hover:bg-[#1a1a2e] transition-colors whitespace-nowrap"

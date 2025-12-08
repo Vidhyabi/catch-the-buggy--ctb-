@@ -16,12 +16,15 @@ import {
 import { StaffStatus, StaffRole, StaffMember, ZoneId } from "../types";
 import { useRole } from "../contexts/RoleContext";
 import { filterStaffByZone } from "../utils/zoneFilters";
-import { ALL_SUPERVISORS } from "../data/users";
+import { ALL_SUPERVISORS, ALL_MAINTENANCE_STAFF } from "../data/users";
 import { getZoneDisplayName } from "../utils/zoneConstants";
 
 // --- MOCK DATA ---
 
-const MOCK_STAFF: StaffMember[] = ALL_SUPERVISORS as StaffMember[];
+const MOCK_STAFF: StaffMember[] = [
+  ...(ALL_SUPERVISORS as StaffMember[]),
+  ...(ALL_MAINTENANCE_STAFF as StaffMember[]),
+];
 
 const FILTERS = ["Active", "Break", "Off Duty"];
 
@@ -178,7 +181,7 @@ export const Staff: React.FC = () => {
       case StaffRole.Supervisor:
         return "Supervisor";
       case StaffRole.Maintenance:
-        return "Maintenance Staff";
+        return "Maintenance Technician";
     }
   };
 
@@ -446,12 +449,16 @@ export const Staff: React.FC = () => {
                     <div className="col-span-2 flex items-center">
                       <span
                         className={`text-xs font-medium ${
-                          staff.currentTask
+                          (staff as any).taskList && (staff as any).taskList.length > 0
                             ? "text-slate-700"
                             : "text-slate-400 italic"
                         }`}
                       >
-                        {staff.currentTask || "Idle"}
+                        {(staff as any).taskList && (staff as any).taskList.length > 0
+                          ? (staff as any).taskList.length === 1
+                            ? "1 active task"
+                            : `${(staff as any).taskList.length} active tasks`
+                          : "No assigned tasks"}
                       </span>
                     </div>
 
@@ -586,8 +593,52 @@ export const Staff: React.FC = () => {
                   </div>
                 )}
 
-                {/* Current Task */}
-                {selectedStaff.currentTask && (
+                {/* Active Tasks */}
+                {(selectedStaff as any).taskList && (selectedStaff as any).taskList.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-3 flex items-center gap-2">
+                      <Briefcase size={14} /> Active Tasks ({(selectedStaff as any).taskList.length})
+                    </h4>
+                    <div className="space-y-2">
+                      {(selectedStaff as any).taskList.map((task: any, idx: number) => (
+                        <div
+                          key={idx}
+                          className="p-3 bg-white/5 rounded-lg border border-white/10"
+                        >
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1">
+                              <div className="text-sm font-bold text-white mb-1">
+                                {task.issueSummary}
+                              </div>
+                              <div className="text-xs text-white/60">
+                                Buggy {task.buggyId}
+                              </div>
+                            </div>
+                            <span
+                              className="px-2 py-0.5 rounded-md text-xs font-semibold border flex-shrink-0"
+                              style={{
+                                backgroundColor: task.status === "In Progress" ? "#65d68620" : task.status === "Waiting for Parts" ? "#ffdd6320" : "#61b5ff20",
+                                color: task.status === "In Progress" ? "#65d686" : task.status === "Waiting for Parts" ? "#ffdd63" : "#61b5ff",
+                                borderColor: task.status === "In Progress" ? "#65d686" : task.status === "Waiting for Parts" ? "#ffdd63" : "#61b5ff",
+                              }}
+                            >
+                              {task.status}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4 text-xs text-white/60 mt-2">
+                            {task.taskStartTime && (
+                              <span>Raised: {task.taskStartTime}</span>
+                            )}
+                            <span>ETA: {task.eta}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Current Task (fallback if no taskList) */}
+                {(!(selectedStaff as any).taskList || (selectedStaff as any).taskList.length === 0) && selectedStaff.currentTask && selectedStaff.currentTask !== "No assigned tasks" && (
                   <div className="p-4 bg-white/5 rounded-xl border border-white/10">
                     <div className="text-xs text-white/70 mb-1 flex items-center gap-1">
                       <Briefcase size={12} /> Current Task
