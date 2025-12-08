@@ -27,8 +27,7 @@ export const filterRequestsByZone = (
 ): Request[] => {
   if (!zone) return requests;
   return requests.filter(
-    (request) =>
-      request.pickupZone === zone || request.dropoffZone === zone
+    (request) => request.pickupZone === zone || request.dropoffZone === zone
   );
 };
 
@@ -57,10 +56,7 @@ export const filterNotificationsByZone = (
 /**
  * Get fleet statistics for a specific zone
  */
-export const getZoneFleetStats = (
-  drivers: Driver[],
-  zone: ZoneId | null
-) => {
+export const getZoneFleetStats = (drivers: Driver[], zone: ZoneId | null) => {
   const zoneDrivers = filterDriversByZone(drivers, zone);
 
   return {
@@ -68,23 +64,24 @@ export const getZoneFleetStats = (
     active: zoneDrivers.filter((d) => d.status === DriverStatus.OnRide).length,
     idle: zoneDrivers.filter((d) => d.status === DriverStatus.Idle).length,
     onBreak: zoneDrivers.filter((d) => d.status === DriverStatus.Break).length,
-    available: zoneDrivers.filter(
-      (d) => d.status === DriverStatus.Available
-    ).length,
+    available: zoneDrivers.filter((d) => d.status === DriverStatus.Available)
+      .length,
   };
 };
 
 /**
  * Get zone name from zone ID
+ * @deprecated Use getZoneName from utils/zoneConstants instead
  */
 export const getZoneName = (zone: ZoneId | null): string => {
+  // Import from zoneConstants to avoid circular dependency
   const zoneNames: Record<ZoneId, string> = {
-    [ZoneId.A]: "Lobby & Arrival",
+    [ZoneId.A]: "Lakeside Villas",
     [ZoneId.B]: "Villas North",
-    [ZoneId.C]: "Villas South",
-    [ZoneId.D]: "Beach & Recreation",
-    [ZoneId.E]: "Dining & Events",
-    [ZoneId.F]: "Wellness & Spa",
+    [ZoneId.C]: "Garden View",
+    [ZoneId.D]: "Forest Trails",
+    [ZoneId.E]: "Cliffside Suites",
+    [ZoneId.F]: "Beachfront & Clubhouse",
   };
 
   return zone ? zoneNames[zone] : "All Zones";

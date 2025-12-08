@@ -7,12 +7,16 @@ import {
   Paperclip,
   Image as ImageIcon,
   Wrench,
-  Users,
   Settings,
   Shield,
-  MapPin,
 } from "lucide-react";
-import { ZoneId, StaffRole, StaffStatus } from "../types";
+import { ZoneId } from "../types";
+import {
+  ZONE_SUPERVISORS,
+  ALL_DRIVERS,
+  ALL_MAINTENANCE_STAFF,
+  OPERATIONS_MANAGER,
+} from "../data/users";
 
 interface Message {
   id: string;
@@ -51,23 +55,21 @@ const getContacts = (): Contact[] => {
   // Section 1: Operations Manager
   contacts.push({
     id: "ops-manager",
-    name: "Operations Manager",
-    role: "Operations",
+    name: OPERATIONS_MANAGER.name,
+    role: "Operations Manager",
     isOnline: true,
     status: "Active",
     unreadCount: 0,
     contactType: "operations",
+    avatar: OPERATIONS_MANAGER.avatar,
   });
 
   // Section 2: Zone Supervisors (A-F)
-  const zoneSupervisors = [
-    { id: "supervisor-a", name: "Richard Martinez", zone: ZoneId.A },
-    { id: "supervisor-b", name: "Joseph Clark", zone: ZoneId.B },
-    { id: "supervisor-c", name: "Thomas Lewis", zone: ZoneId.C },
-    { id: "supervisor-d", name: "David Walker", zone: ZoneId.D },
-    { id: "supervisor-e", name: "Robert Hall", zone: ZoneId.E },
-    { id: "supervisor-f", name: "James Young", zone: ZoneId.F },
-  ];
+  const zoneSupervisors = ZONE_SUPERVISORS.map((s) => ({
+    id: `supervisor-${s.zone.toLowerCase()}`,
+    name: s.name,
+    zone: s.zone,
+  }));
 
   zoneSupervisors.forEach((supervisor) => {
     contacts.push({
@@ -84,60 +86,39 @@ const getContacts = (): Contact[] => {
     });
   });
 
-  // Section 3: Assistant Supervisors
-  const assistantSupervisors = [
-    { id: "assistant-a", name: "Elizabeth Robinson", zone: ZoneId.A },
-    { id: "assistant-b", name: "Jennifer Rodriguez", zone: ZoneId.B },
-    { id: "assistant-c", name: "Linda White", zone: ZoneId.C },
-  ];
+  // Section 3: Assistant Supervisors (removed - not in provided data)
 
-  assistantSupervisors.forEach((assistant) => {
+  // Section 4: Drivers (All 51 drivers)
+  ALL_DRIVERS.forEach((driver) => {
     contacts.push({
-      id: assistant.id,
-      name: assistant.name,
-      role: "Assistant Supervisor",
-      avatar: `https://i.pravatar.cc/150?img=${Math.floor(Math.random() * 50)}`,
-      isOnline: Math.random() > 0.4,
-      status: Math.random() > 0.4 ? "Active" : "On Break",
-      zone: assistant.zone,
-      unreadCount: Math.random() > 0.8 ? Math.floor(Math.random() * 3) : 0,
-      contactType: "assistant_supervisor",
-      roleBadge: `Zone ${assistant.zone}`,
-    });
-  });
-
-  // Section 4: Drivers (Sample from each zone)
-  const drivers = [
-    { id: "driver-a1", name: "Alex Rodriguez", zone: ZoneId.A, buggy: "A1" },
-    { id: "driver-a2", name: "Patricia Martinez", zone: ZoneId.A, buggy: "A2" },
-    { id: "driver-b1", name: "Samuel Lee", zone: ZoneId.B, buggy: "B1" },
-    { id: "driver-c1", name: "Rachel Kim", zone: ZoneId.C, buggy: "C1" },
-  ];
-
-  drivers.forEach((driver) => {
-    contacts.push({
-      id: driver.id,
+      id: `driver-${driver.id.toLowerCase()}`,
       name: driver.name,
-      role: `Driver • Buggy ${driver.buggy}`,
-      avatar: `https://i.pravatar.cc/150?img=${Math.floor(Math.random() * 50)}`,
+      role: `Driver • Buggy ${driver.assignedBuggy || "Unassigned"}`,
+      avatar: driver.avatar,
       isOnline: Math.random() > 0.3,
       status: Math.random() > 0.5 ? "Active" : "Busy",
-      zone: driver.zone,
+      zone: driver.assignedZone,
       unreadCount: Math.random() > 0.7 ? Math.floor(Math.random() * 2) : 0,
       contactType: "driver",
-      roleBadge: `Zone ${driver.zone}`,
+      roleBadge: driver.assignedZone
+        ? `Zone ${driver.assignedZone}`
+        : undefined,
     });
   });
 
-  // Section 5: Maintenance Team
-  contacts.push({
-    id: "maintenance-team",
-    name: "Maintenance Team",
-    role: "Maintenance",
-    isOnline: true,
-    status: "Active",
-    unreadCount: 0,
-    contactType: "maintenance",
+  // Section 5: Maintenance Staff (All 6 maintenance staff)
+  ALL_MAINTENANCE_STAFF.forEach((staff) => {
+    contacts.push({
+      id: `maintenance-${staff.id}`,
+      name: staff.name,
+      role: staff.role,
+      avatar: staff.avatar,
+      isOnline: Math.random() > 0.3,
+      status: Math.random() > 0.5 ? "Active" : "Busy",
+      unreadCount: Math.random() > 0.8 ? Math.floor(Math.random() * 2) : 0,
+      contactType: "maintenance",
+      roleBadge: staff.role,
+    });
   });
 
   // Section 6: Admin
@@ -169,7 +150,8 @@ const getInitialConversations = (): Record<string, Message[]> => {
       {
         id: "2",
         sender: "maintenance",
-        message: "Morning! We have 3 buggies in maintenance - A3 (battery), B2 (brake), and C5 (tyre). All progressing well.",
+        message:
+          "Morning! We have 3 buggies in maintenance - A3 (battery), B2 (brake), and C5 (tyre). All progressing well.",
         timestamp: "09:16 AM",
         senderName: "You",
       },
@@ -209,7 +191,7 @@ export const MaintenanceChat: React.FC = () => {
     getInitialConversations()
   );
   const [newMessage, setNewMessage] = useState("");
-  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+  const [, setUnreadCounts] = useState<Record<string, number>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -228,12 +210,11 @@ export const MaintenanceChat: React.FC = () => {
     );
   });
 
-  // Group contacts
+  // Group contacts - Supervisors and Assistant Supervisors grouped together
   const groupedContacts = React.useMemo(() => {
     const groups: Record<string, Contact[]> = {
       Operations: [],
-      "Zone Supervisors": [],
-      "Assistant Supervisors": [],
+      Supervisors: [], // Includes both Zone Supervisors and Assistant Supervisors
       Drivers: [],
       Maintenance: [],
       Admin: [],
@@ -245,10 +226,8 @@ export const MaintenanceChat: React.FC = () => {
           groups.Operations.push(contact);
           break;
         case "supervisor":
-          groups["Zone Supervisors"].push(contact);
-          break;
         case "assistant_supervisor":
-          groups["Assistant Supervisors"].push(contact);
+          groups.Supervisors.push(contact); // Group both types together
           break;
         case "driver":
           groups.Drivers.push(contact);
@@ -370,7 +349,9 @@ export const MaintenanceChat: React.FC = () => {
                     <div className="flex items-center gap-1">
                       <Circle
                         size={8}
-                        className={`${getStatusColor(activeContact.status)} text-transparent`}
+                        className={`${getStatusColor(
+                          activeContact.status
+                        )} text-transparent`}
                       />
                       <span className="text-xs text-slate-500">
                         {activeContact.isOnline
@@ -406,7 +387,9 @@ export const MaintenanceChat: React.FC = () => {
                 return (
                   <div
                     key={msg.id}
-                    className={`flex ${isMaintenance ? "justify-end" : "justify-start"}`}
+                    className={`flex ${
+                      isMaintenance ? "justify-end" : "justify-start"
+                    }`}
                   >
                     <div
                       className={`max-w-[70%] rounded-2xl px-4 py-2 ${
@@ -420,7 +403,9 @@ export const MaintenanceChat: React.FC = () => {
                           {msg.senderName}
                         </p>
                       )}
-                      <p className="text-sm whitespace-pre-wrap">{msg.message}</p>
+                      <p className="text-sm whitespace-pre-wrap">
+                        {msg.message}
+                      </p>
                       {msg.tags && msg.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">
                           {msg.tags.map((tag, idx) => (
@@ -535,7 +520,11 @@ export const MaintenanceChat: React.FC = () => {
                       onClick={() => handleContactClick(contact.id)}
                       className={`
                         px-4 py-3 cursor-pointer transition-colors border-b border-slate-100
-                        ${isActive ? "bg-[#efc07b] bg-opacity-10" : "hover:bg-white"}
+                        ${
+                          isActive
+                            ? "bg-[#efc07b] bg-opacity-10"
+                            : "hover:bg-white"
+                        }
                       `}
                     >
                       <div className="flex items-center gap-3">
@@ -592,4 +581,3 @@ export const MaintenanceChat: React.FC = () => {
     </div>
   );
 };
-

@@ -12,6 +12,7 @@ import {
   Map,
   Home,
   MessageCircle,
+  ClipboardList,
 } from "lucide-react";
 import { Dashboard } from "./components/Dashboard";
 import { Buggies } from "./components/Buggies";
@@ -34,6 +35,10 @@ import { MaintenanceNotificationPanel } from "./components/MaintenanceNotificati
 import { SupervisorDashboard } from "./components/SupervisorDashboard";
 import { SupervisorChat } from "./components/SupervisorChat";
 import { AdminDashboard } from "./components/AdminDashboard";
+import { AdminUsers } from "./components/AdminUsers";
+import { AdminSystem } from "./components/AdminSystem";
+import { AdminLog } from "./components/AdminLog";
+import { AdminChat } from "./components/AdminChat";
 import { RoleProvider, useRole } from "./contexts/RoleContext";
 import {
   Notification,
@@ -69,6 +74,14 @@ const MAINTENANCE_NAV_TABS = [
   { name: "Chat", icon: MessageCircle },
 ];
 
+// Define the navigation tabs for Admin
+const ADMIN_NAV_TABS = [
+  { name: "Users", icon: Users },
+  { name: "System", icon: Settings },
+  { name: "Log", icon: ClipboardList },
+  { name: "Chat", icon: MessageCircle },
+];
+
 // Helper function to format timestamps
 const formatTimestamp = (timestamp: string): string => {
   const now = new Date();
@@ -76,7 +89,6 @@ const formatTimestamp = (timestamp: string): string => {
   const diffMs = now.getTime() - time.getTime();
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
 
   if (diffMins < 1) return "just now";
   if (diffMins < 60) return `${diffMins} min ago`;
@@ -407,12 +419,14 @@ const createMockNotifications = (): Notification[] => {
 };
 
 const AppContent: React.FC = () => {
-  const [activeTab, setActiveTab] = useState("Dashboard");
+  const { activeRole } = useRole();
+  const [activeTab, setActiveTab] = useState(
+    activeRole === "admin" ? "Users" : "Dashboard"
+  );
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
   const [isDriverNotificationPanelOpen, setIsDriverNotificationPanelOpen] =
     useState(false);
   const [isRoleDrawerOpen, setIsRoleDrawerOpen] = useState(false);
-  const { activeRole } = useRole();
   const [notifications, setNotifications] = useState<Notification[]>(
     createMockNotifications()
   );
@@ -456,18 +470,52 @@ const AppContent: React.FC = () => {
     );
   };
 
-  // Handle assign buggy (placeholder)
+  // Handle assign buggy
   const handleAssignBuggy = (id: string) => {
-    console.log("Assign buggy for notification:", id);
-    // TODO: Implement buggy assignment logic
+    const notification = notifications.find((n) => n.id === id);
+    if (notification) {
+      // Mark notification as read
+      handleMarkAsRead(id);
+
+      // In a real app, this would:
+      // 1. Open buggy selection modal
+      // 2. Assign available buggy to the request
+      // 3. Update request status
+      // 4. Notify driver
+
+      // For now, show success message
+      console.log("Assigning buggy for notification:", id);
+      alert(
+        `Buggy assignment initiated for ${notification.title}. The system will assign the nearest available buggy.`
+      );
+    }
   };
 
-  // Handle view on map (placeholder)
+  // Handle view on map - navigate to Map tab and highlight zone
   const handleViewOnMap = (zone: ZoneId) => {
     console.log("View zone on map:", zone);
-    setActiveTab("Dashboard");
+
+    // Switch to Map tab if not already there
+    if (activeTab !== "Map") {
+      setActiveTab("Map");
+    }
+
+    // Close notification panel
     setIsNotificationPanelOpen(false);
-    // TODO: Implement map navigation with zone highlight
+
+    // Dispatch custom event to highlight zone on map
+    // The Map component should listen for this event
+    window.dispatchEvent(
+      new CustomEvent("highlightZone", {
+        detail: { zone },
+      })
+    );
+
+    // In a real app, this would:
+    // 1. Switch to Map view
+    // 2. Zoom to the specified zone
+    // 3. Highlight zone boundaries
+    // 4. Show zone-specific markers
   };
 
   // Handle maintenance notification click - opens buggy detail panel
@@ -531,6 +579,7 @@ const AppContent: React.FC = () => {
   const isDriver = activeRole === "driver";
   const isSupervisor = activeRole === "zone_supervisor";
   const isMaintenance = activeRole === "maintenance_staff";
+  const isAdmin = activeRole === "admin";
 
   // Filter nav tabs based on role
   const navTabs = isDriver
@@ -539,6 +588,8 @@ const AppContent: React.FC = () => {
     ? OPS_NAV_TABS.filter((tab) => tab.name !== "Map" && tab.name !== "Staff")
     : isMaintenance
     ? MAINTENANCE_NAV_TABS
+    : isAdmin
+    ? ADMIN_NAV_TABS
     : OPS_NAV_TABS;
 
   return (
@@ -571,6 +622,8 @@ const AppContent: React.FC = () => {
                 ? "MAINTENANCE OPS"
                 : isSupervisor
                 ? "Zone Supervisor"
+                : isAdmin
+                ? "Admin"
                 : "Resort Ops"}
             </p>
           </div>
@@ -664,8 +717,8 @@ const AppContent: React.FC = () => {
             </button>
           )}
 
-          {/* Notifications Badge - Only show for non-driver and non-maintenance (they have Notifications tab) */}
-          {!isDriver && !isMaintenance && (
+          {/* Notifications Badge - Only show for non-driver, non-maintenance, and non-admin (they have their own bells) */}
+          {!isDriver && !isMaintenance && !isAdmin && (
             <button
               onClick={() =>
                 setIsNotificationPanelOpen(!isNotificationPanelOpen)
@@ -681,6 +734,21 @@ const AppContent: React.FC = () => {
 
           {/* Notifications Badge - Maintenance Staff (bell icon only) */}
           {isMaintenance && (
+            <button
+              onClick={() =>
+                setIsNotificationPanelOpen(!isNotificationPanelOpen)
+              }
+              className="relative p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white ml-2 transition-colors"
+            >
+              <Bell size={18} />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              )}
+            </button>
+          )}
+
+          {/* Notifications Badge - Admin (bell icon only) */}
+          {isAdmin && (
             <button
               onClick={() =>
                 setIsNotificationPanelOpen(!isNotificationPanelOpen)
@@ -806,13 +874,31 @@ const AppContent: React.FC = () => {
                 <SupervisorChat />
               ) : activeRole === "maintenance_staff" ? (
                 <MaintenanceChat />
+              ) : activeRole === "admin" ? (
+                <AdminChat />
               ) : null)}
+            {activeTab === "Users" && activeRole === "admin" && <AdminUsers />}
+            {activeTab === "System" && activeRole === "admin" && (
+              <AdminSystem />
+            )}
+            {activeTab === "Log" && activeRole === "admin" && <AdminLog />}
           </>
         )}
       </main>
 
-      {/* Notification Panel - Only for non-driver and non-maintenance roles */}
-      {!isDriver && !isMaintenance && isNotificationPanelOpen && (
+      {/* Notification Panel - Only for non-driver, non-maintenance, and non-admin roles */}
+      {!isDriver && !isMaintenance && !isAdmin && isNotificationPanelOpen && (
+        <NotificationsPanel
+          notifications={notifications}
+          onClose={() => setIsNotificationPanelOpen(false)}
+          onMarkAsRead={handleMarkAsRead}
+          onAssignBuggy={handleAssignBuggy}
+          onViewOnMap={handleViewOnMap}
+        />
+      )}
+
+      {/* Admin Notification Panel */}
+      {isAdmin && isNotificationPanelOpen && (
         <NotificationsPanel
           notifications={notifications}
           onClose={() => setIsNotificationPanelOpen(false)}

@@ -40,22 +40,156 @@ export const DriverBuggy: React.FC = () => {
     status: "Charging" | "Needs Assistance" | "Out of Service"
   ) => {
     console.log("Buggy status changed to:", status);
-    // TODO: Implement buggy status change logic
+
+    // Update buggy status
+    // In a real app, this would:
+    // 1. Update buggy status in database
+    // 2. Notify supervisors of status change
+    // 3. Update map markers
+    // 4. Log status change in buggy history
+
+    // Dispatch custom event to notify other components
+    window.dispatchEvent(
+      new CustomEvent("buggyStatusChanged", {
+        detail: {
+          buggyId: MOCK_BUGGY.id,
+          status,
+          timestamp: new Date().toISOString(),
+        },
+      })
+    );
+
+    // Show confirmation
+    const statusMessages: Record<string, string> = {
+      Charging:
+        "Buggy status updated to Charging. Supervisors have been notified.",
+      "Needs Assistance":
+        "Assistance request sent. A supervisor will contact you shortly.",
+      "Out of Service":
+        "Buggy marked as Out of Service. Maintenance team has been notified.",
+    };
+
+    alert(statusMessages[status] || "Buggy status updated successfully.");
   };
 
   const handleReportBattery = () => {
     console.log("Report Battery Issue");
-    // TODO: Implement report battery logic
+
+    // Create battery maintenance request
+    // In a real app, this would:
+    // 1. Create maintenance request in database
+    // 2. Notify maintenance team
+    // 3. Set buggy status to Maintenance
+    // 4. Assign priority based on battery level
+
+    const batteryLevel = MOCK_BUGGY.battery;
+    const priority =
+      batteryLevel < 20 ? "Critical" : batteryLevel < 50 ? "High" : "Normal";
+
+    // Dispatch custom event to create maintenance request
+    window.dispatchEvent(
+      new CustomEvent("createMaintenanceRequest", {
+        detail: {
+          buggyId: MOCK_BUGGY.id,
+          issueType: "Battery Issue",
+          priority,
+          description: `Battery level at ${batteryLevel}%. Requires attention.`,
+          maintenanceType: "Battery",
+          reportedBy: "Driver",
+          timestamp: new Date().toISOString(),
+        },
+      })
+    );
+
+    alert(
+      `Battery issue reported for Buggy ${MOCK_BUGGY.id}.\n` +
+        `Current battery: ${batteryLevel}%\n` +
+        `Priority: ${priority}\n` +
+        `Maintenance team has been notified.`
+    );
   };
 
   const handleRequestMaintenance = () => {
     console.log("Request Maintenance");
-    // TODO: Implement maintenance request logic
+
+    // Create general maintenance request
+    // In a real app, this would:
+    // 1. Open maintenance request form
+    // 2. Allow driver to specify issue type
+    // 3. Create maintenance request in database
+    // 4. Notify maintenance team
+
+    // For now, show a prompt for issue description
+    const description = prompt(
+      "Please describe the maintenance issue:",
+      "General maintenance required"
+    );
+
+    if (description) {
+      // Dispatch custom event to create maintenance request
+      window.dispatchEvent(
+        new CustomEvent("createMaintenanceRequest", {
+          detail: {
+            buggyId: MOCK_BUGGY.id,
+            issueType: "General Maintenance",
+            priority: "Normal",
+            description,
+            maintenanceType: "General",
+            reportedBy: "Driver",
+            timestamp: new Date().toISOString(),
+          },
+        })
+      );
+
+      alert(
+        `Maintenance request created for Buggy ${MOCK_BUGGY.id}.\n` +
+          `Issue: ${description}\n` +
+          `Maintenance team has been notified.`
+      );
+    }
   };
 
   const handleReportIssue = () => {
     console.log("Report Issue");
-    // TODO: Implement report issue logic
+
+    // Create general issue report
+    // In a real app, this would:
+    // 1. Open issue report form
+    // 2. Allow driver to specify issue type and details
+    // 3. Create issue report in database
+    // 4. Notify supervisors and maintenance team
+
+    // For now, show a prompt for issue description
+    const issueType = prompt(
+      "What type of issue are you reporting?\n(Mechanical, Electrical, Safety, Other):",
+      "Mechanical"
+    );
+
+    if (issueType) {
+      const description = prompt("Please describe the issue in detail:", "");
+
+      if (description) {
+        // Dispatch custom event to create issue report
+        window.dispatchEvent(
+          new CustomEvent("createIssueReport", {
+            detail: {
+              buggyId: MOCK_BUGGY.id,
+              issueType,
+              description,
+              reportedBy: "Driver",
+              timestamp: new Date().toISOString(),
+            },
+          })
+        );
+
+        alert(
+          `Issue reported for Buggy ${MOCK_BUGGY.id}.\n` +
+            `Type: ${issueType}\n` +
+            `Description: ${description}\n` +
+            `Supervisors and maintenance team have been notified.`
+        );
+      }
+    }
   };
 
   return (

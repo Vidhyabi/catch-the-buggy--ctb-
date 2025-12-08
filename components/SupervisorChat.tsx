@@ -12,83 +12,10 @@ import {
 import { useRole } from "../contexts/RoleContext";
 import { filterDriversByZone } from "../utils/zoneFilters";
 import { Driver, DriverStatus, ZoneId } from "../types";
+import { ALL_DRIVERS, OPERATIONS_MANAGER } from "../data/users";
 
 // Mock drivers data - would come from context/API in production
-const MOCK_DRIVERS: Driver[] = [
-  // Zone B Drivers (Villas North)
-  {
-    id: "D007",
-    name: "Alex Rodriguez",
-    employeeId: "EMP-007",
-    avatar: "https://i.pravatar.cc/150?img=7",
-    status: DriverStatus.OnRide,
-    assignedBuggy: "B1",
-    assignedZone: ZoneId.B,
-    tripsToday: 12,
-    lastUpdated: "Just now",
-    contactNumber: "+1-555-0107",
-    yearsExperience: 4,
-    currentPickupPoint: "Villa 102",
-    activeRequest: "REQ-B001",
-    hasAlerts: false,
-    avgTripTime: "8 mins",
-    historicalTrips: [],
-  },
-  {
-    id: "D008",
-    name: "Patricia Martinez",
-    employeeId: "EMP-008",
-    avatar: "https://i.pravatar.cc/150?img=8",
-    status: DriverStatus.Available,
-    assignedBuggy: "B4",
-    assignedZone: ZoneId.B,
-    tripsToday: 9,
-    lastUpdated: "2 mins ago",
-    contactNumber: "+1-555-0108",
-    yearsExperience: 3,
-    currentPickupPoint: "Villa Junction",
-    activeRequest: null,
-    hasAlerts: false,
-    avgTripTime: "7 mins",
-    historicalTrips: [],
-  },
-  {
-    id: "D009",
-    name: "Samuel Lee",
-    employeeId: "EMP-009",
-    avatar: "https://i.pravatar.cc/150?img=9",
-    status: DriverStatus.OnRide,
-    assignedBuggy: "B6",
-    assignedZone: ZoneId.B,
-    tripsToday: 14,
-    lastUpdated: "1 min ago",
-    contactNumber: "+1-555-0109",
-    yearsExperience: 5,
-    currentPickupPoint: "Villa 110",
-    activeRequest: "REQ-B002",
-    hasAlerts: false,
-    avgTripTime: "6 mins",
-    historicalTrips: [],
-  },
-  {
-    id: "D010",
-    name: "Rachel Kim",
-    employeeId: "EMP-010",
-    avatar: "https://i.pravatar.cc/150?img=10",
-    status: DriverStatus.Break,
-    assignedBuggy: null,
-    assignedZone: ZoneId.B,
-    tripsToday: 8,
-    lastUpdated: "15 mins ago",
-    contactNumber: "+1-555-0110",
-    yearsExperience: 2,
-    currentPickupPoint: null,
-    activeRequest: null,
-    hasAlerts: false,
-    avgTripTime: "9 mins",
-    historicalTrips: [],
-  },
-];
+const MOCK_DRIVERS: Driver[] = ALL_DRIVERS as Driver[];
 
 interface Message {
   id: string;
@@ -289,11 +216,12 @@ export const SupervisorChat: React.FC = () => {
     // Section 2: Operations
     contactList.push({
       id: "ops-manager",
-      name: "Operations Manager",
-      role: "Operations",
+      name: OPERATIONS_MANAGER.name,
+      role: "Operations Manager",
       isOnline: true,
       unreadCount: unreadCounts["ops-manager"] || 0,
       contactType: "operations",
+      avatar: "https://i.pravatar.cc/150?img=60",
     });
 
     // Section 3: Maintenance Team
