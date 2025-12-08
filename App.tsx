@@ -32,6 +32,7 @@ import { MaintenanceBuggies } from "./components/MaintenanceBuggies";
 import { MaintenanceStaff } from "./components/MaintenanceStaff";
 import { MaintenanceChat } from "./components/MaintenanceChat";
 import { MaintenanceNotificationPanel } from "./components/MaintenanceNotificationPanel";
+import { AdminNotificationPanel } from "./components/AdminNotificationPanel";
 import { SupervisorDashboard } from "./components/SupervisorDashboard";
 import { SupervisorChat } from "./components/SupervisorChat";
 import { AdminDashboard } from "./components/AdminDashboard";
@@ -111,6 +112,350 @@ const formatTimestamp = (timestamp: string): string => {
     day: "numeric",
     year: time.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
   });
+};
+
+// Mock admin-specific notifications
+const createAdminNotifications = (): Notification[] => {
+  const now = new Date();
+  const notifications: Notification[] = [
+    // User Management - User Created
+    {
+      id: "ADM001",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "User Created",
+      message:
+        "New user 'Sarah Johnson' has been created with role 'Driver' by System Admin.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 5 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 5 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // User Management - Role Changed
+    {
+      id: "ADM002",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.High,
+      title: "Role Changed",
+      message:
+        "User 'Michael Chen' role changed from 'Driver' to 'Zone Supervisor' for Zone B by System Admin.",
+      zone: ZoneId.B,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 15 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 15 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // User Management - User Deleted
+    {
+      id: "ADM003",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.High,
+      title: "User Deleted",
+      message:
+        "User 'John Doe' has been deleted from the system by System Admin.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 30 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 30 * 60000).toISOString()
+      ),
+      isRead: true,
+    },
+    // User Management - Supervisor Assignment
+    {
+      id: "ADM004",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Supervisor Assignment Changed",
+      message:
+        "Assistant Supervisor 'Rajesh P.' has been assigned to Zone A by System Admin.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 45 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 45 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // User Management - Driver Buggy Assignment
+    {
+      id: "ADM005",
+      type: NotificationType.Driver,
+      priority: NotificationPriority.Normal,
+      title: "Buggy Assignment Changed",
+      message:
+        "Driver 'Emma Wilson' has been assigned to Buggy B12 by System Admin.",
+      zone: ZoneId.B,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 60 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 60 * 60000).toISOString()
+      ),
+      isRead: false,
+      assignedBuggyId: "B12",
+    },
+    // User Management - User Suspended
+    {
+      id: "ADM006",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.High,
+      title: "User Suspended",
+      message:
+        "User 'David Lee' has been suspended by System Admin due to policy violation.",
+      zone: ZoneId.C,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 90 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 90 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // User Management - User Reactivated
+    {
+      id: "ADM007",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "User Reactivated",
+      message: "User 'Lisa Anderson' has been reactivated by System Admin.",
+      zone: ZoneId.D,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 120 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 120 * 60000).toISOString()
+      ),
+      isRead: true,
+    },
+    // User Management - Zone Assignment
+    {
+      id: "ADM008",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Zone Assignment Changed",
+      message:
+        "Driver 'James Brown' zone assignment changed to Zone E by System Admin.",
+      zone: ZoneId.E,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 150 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 150 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // System Configuration - Zone Added
+    {
+      id: "ADM009",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Zone Added",
+      message:
+        "New zone 'Zone G - Mountain View' has been added to the system by System Admin.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 180 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 180 * 60000).toISOString()
+      ),
+      isRead: true,
+    },
+    // System Configuration - Zone Renamed
+    {
+      id: "ADM010",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Zone Renamed",
+      message: "Zone A has been renamed to 'Lakeside Villas' by System Admin.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 200 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 200 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // System Configuration - Priority Rules Updated
+    {
+      id: "ADM011",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.High,
+      title: "Priority Rules Updated",
+      message:
+        "System priority rules have been updated by System Admin. Changes affect all zones.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 240 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 240 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // System Configuration - Maintenance Categories Updated
+    {
+      id: "ADM012",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.Normal,
+      title: "Maintenance Categories Updated",
+      message:
+        "Maintenance categories have been updated. New category 'Software Update' added by System Admin.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 300 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 300 * 60000).toISOString()
+      ),
+      isRead: true,
+    },
+    // System Configuration - Shift Presets Updated
+    {
+      id: "ADM013",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Shift Presets Updated",
+      message:
+        "Shift presets have been updated. New shift pattern 'Night Shift' added by System Admin.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 360 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 360 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // System Configuration - Buggy List Changed
+    {
+      id: "ADM014",
+      type: NotificationType.Maintenance,
+      priority: NotificationPriority.High,
+      title: "Buggy List Changed",
+      message:
+        "Buggy F15 has been added to the system. Buggy A8 has been removed by System Admin.",
+      zone: ZoneId.F,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 420 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 420 * 60000).toISOString()
+      ),
+      isRead: false,
+      assignedBuggyId: "F15",
+    },
+    // Security - Failed Login Attempt
+    {
+      id: "ADM015",
+      type: NotificationType.Emergency,
+      priority: NotificationPriority.Critical,
+      title: "Failed Login Attempt",
+      message:
+        "Multiple failed login attempts detected for user 'admin@catchthebuggy.com' from IP 192.168.1.100.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 10 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 10 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // Security - Suspicious Login
+    {
+      id: "ADM016",
+      type: NotificationType.Emergency,
+      priority: NotificationPriority.High,
+      title: "Suspicious Login Detected",
+      message:
+        "Login from new device detected for user 'supervisor@catchthebuggy.com' from IP 203.0.113.45.",
+      zone: ZoneId.B,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 480 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 480 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // Security - Account Locked
+    {
+      id: "ADM017",
+      type: NotificationType.Emergency,
+      priority: NotificationPriority.Critical,
+      title: "Account Locked",
+      message:
+        "Account for user 'driver@catchthebuggy.com' has been locked due to multiple failed login attempts.",
+      zone: ZoneId.C,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 540 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 540 * 60000).toISOString()
+      ),
+      isRead: true,
+    },
+    // Security - Account Unlocked
+    {
+      id: "ADM018",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Account Unlocked",
+      message:
+        "Account for user 'driver@catchthebuggy.com' has been unlocked by System Admin.",
+      zone: ZoneId.C,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 600 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 600 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // Security - Password Reset
+    {
+      id: "ADM019",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Password Reset",
+      message:
+        "Password reset request processed for user 'maintenance@catchthebuggy.com' by System Admin.",
+      zone: ZoneId.D,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 660 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 660 * 60000).toISOString()
+      ),
+      isRead: true,
+    },
+    // Chat - Unread Messages
+    {
+      id: "ADM020",
+      type: NotificationType.Supervisor,
+      priority: NotificationPriority.Normal,
+      title: "Unread Messages",
+      message:
+        "You have 3 unread messages from Operations Manager in the chat.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 2 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 2 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+    // Chat - Unread Messages
+    {
+      id: "ADM021",
+      type: NotificationType.Driver,
+      priority: NotificationPriority.Normal,
+      title: "Unread Messages",
+      message: "You have 1 unread message from Zone Supervisor A in the chat.",
+      zone: ZoneId.A,
+      raisedBy: RequestRaisedBy.Supervisor,
+      timestamp: new Date(now.getTime() - 720 * 60000).toISOString(),
+      displayTime: formatTimestamp(
+        new Date(now.getTime() - 720 * 60000).toISOString()
+      ),
+      isRead: false,
+    },
+  ];
+
+  return notifications;
 };
 
 // Mock notification data
@@ -428,8 +773,19 @@ const AppContent: React.FC = () => {
     useState(false);
   const [isRoleDrawerOpen, setIsRoleDrawerOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>(
-    createMockNotifications()
+    activeRole === "admin"
+      ? createAdminNotifications()
+      : createMockNotifications()
   );
+
+  // Update notifications when role changes
+  useEffect(() => {
+    setNotifications(
+      activeRole === "admin"
+        ? createAdminNotifications()
+        : createMockNotifications()
+    );
+  }, [activeRole]);
 
   // Listen for custom event to switch to Map tab
   useEffect(() => {
@@ -899,12 +1255,15 @@ const AppContent: React.FC = () => {
 
       {/* Admin Notification Panel */}
       {isAdmin && isNotificationPanelOpen && (
-        <NotificationsPanel
+        <AdminNotificationPanel
           notifications={notifications}
           onClose={() => setIsNotificationPanelOpen(false)}
           onMarkAsRead={handleMarkAsRead}
-          onAssignBuggy={handleAssignBuggy}
-          onViewOnMap={handleViewOnMap}
+          onMarkAllAsRead={handleMarkAllAsRead}
+          onNotificationClick={(notification) => {
+            // Handle admin notification clicks (e.g., navigate to relevant page)
+            console.log("Admin notification clicked:", notification);
+          }}
         />
       )}
 

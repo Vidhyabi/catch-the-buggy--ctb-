@@ -9,6 +9,7 @@ import {
   Plus,
   X,
   Navigation,
+  Edit,
 } from "lucide-react";
 import { ZoneId } from "../types";
 import { ZONE_STOPS, getZoneDisplayName } from "../utils/zoneConstants";
@@ -17,6 +18,7 @@ export const AdminSystem: React.FC = () => {
   const [activeSection, setActiveSection] = useState<
     "zones" | "buggy-stops" | "priorities" | "maintenance" | "shifts" | "config"
   >("zones");
+  const [isEditMode, setIsEditMode] = useState(false);
 
   // Zones state
   const [zones] = useState<ZoneId[]>([
@@ -69,6 +71,11 @@ export const AdminSystem: React.FC = () => {
   const handleSave = () => {
     // In a real app, this would save to backend
     alert("Settings saved successfully!");
+    setIsEditMode(false);
+  };
+
+  const handleEdit = () => {
+    setIsEditMode(true);
   };
 
   const handleAddCategory = () => {
@@ -127,13 +134,22 @@ export const AdminSystem: React.FC = () => {
               parameters
             </p>
           </div>
-          <button
-            onClick={handleSave}
-            className="flex items-center gap-2 px-4 py-2 bg-[#0f3460] text-white rounded-lg hover:bg-[#1a1a2e] transition-colors font-semibold"
-          >
-            <Save size={18} />
-            Save Changes
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleEdit}
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-semibold"
+            >
+              <Edit size={18} />
+              Edit
+            </button>
+            <button
+              onClick={handleSave}
+              className="flex items-center gap-2 px-4 py-2 bg-[#0f3460] text-white rounded-lg hover:bg-[#1a1a2e] transition-colors font-semibold"
+            >
+              <Save size={18} />
+              Save Changes
+            </button>
+          </div>
         </div>
 
         <div className="flex gap-6">
