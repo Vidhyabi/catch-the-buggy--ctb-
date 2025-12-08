@@ -803,7 +803,7 @@ const AppContent: React.FC = () => {
       activeRole === "admin"
         ? createAdminNotifications()
         : createMockNotifications()
-    );
+  );
     // Reset to first tab when role changes
     setActiveTab(getFirstTabForRole(activeRole));
   }, [activeRole]);
@@ -969,7 +969,7 @@ const AppContent: React.FC = () => {
     ? ADMIN_NAV_TABS
     : activeRole === "operations_manager"
     ? OPS_NAV_TABS.filter((tab) => tab.name !== "Map")
-    : OPS_NAV_TABS;
+      : OPS_NAV_TABS;
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-slate-50 font-inter text-slate-900">

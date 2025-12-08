@@ -104,18 +104,6 @@ export const ZONE_SUPERVISORS = [
 ];
 
 // ============================================
-// ASSISTANT SUPERVISORS (6 total)
-// ============================================
-export const ASSISTANT_SUPERVISORS = [
-  { name: "Rajesh P.", zone: ZoneId.A },
-  { name: "Sophia M.", zone: ZoneId.B },
-  { name: "Kiran V.", zone: ZoneId.C },
-  { name: "David L.", zone: ZoneId.D },
-  { name: "Anita R.", zone: ZoneId.E },
-  { name: "Michael T.", zone: ZoneId.F },
-];
-
-// ============================================
 // OPERATIONS MANAGER (1)
 // ============================================
 export const OPERATIONS_MANAGER = {
@@ -302,7 +290,6 @@ let supervisorEmployeeIdCounter = 100;
 export const generateSupervisors = () => {
   const supervisors: any[] = [];
 
-  // Add Zone Supervisors
   ZONE_SUPERVISORS.forEach(({ name, zone }) => {
     supervisors.push({
       id: `S${String(supervisorIdCounter).padStart(3, "0")}`,
@@ -317,27 +304,6 @@ export const generateSupervisors = () => {
       contactNumber: generatePhone(supervisorEmployeeIdCounter),
       assignedZone: zone,
       supervisorType: "Supervisor",
-      taskHistory: [],
-    });
-    supervisorIdCounter++;
-    supervisorEmployeeIdCounter++;
-  });
-
-  // Add Assistant Supervisors
-  ASSISTANT_SUPERVISORS.forEach(({ name, zone }) => {
-    supervisors.push({
-      id: `S${String(supervisorIdCounter).padStart(3, "0")}`,
-      name,
-      employeeId: generateEmployeeId(supervisorEmployeeIdCounter),
-      avatar: `https://i.pravatar.cc/150?img=${supervisorIdCounter + 50}`,
-      role: StaffRole.Supervisor,
-      status: StaffStatus.Active,
-      assignedBuggy: null,
-      currentTask: null,
-      lastUpdated: "Just now",
-      contactNumber: generatePhone(supervisorEmployeeIdCounter),
-      assignedZone: zone,
-      supervisorType: "Assistant Supervisor",
       taskHistory: [],
     });
     supervisorIdCounter++;

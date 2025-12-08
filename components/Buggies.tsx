@@ -1675,7 +1675,7 @@ export const Buggies: React.FC = () => {
                     {/* Buggy Rows */}
                     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                       {/* Table Header */}
-                      <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                      <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter" style={{ backgroundColor: '#16213e' }}>
                         <div className="col-span-1"></div>
                         <div className="col-span-2">Buggy</div>
                         <div className="col-span-1">Battery</div>
@@ -1814,19 +1814,20 @@ export const Buggies: React.FC = () => {
       <div
         className={`
           absolute top-0 right-0 h-full w-[400px] 
-          bg-white shadow-2xl border-l border-slate-200 
+          shadow-2xl 
           transform transition-transform duration-300 ease-in-out z-20
           ${isPanelOpen ? "translate-x-0" : "translate-x-full"}
         `}
+        style={{ backgroundColor: '#16213e' }}
       >
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-100">
+          <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
             <div>
-              <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+              <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
                 {selectedIds.length > 1 ? "Bulk Actions" : selectedBuggy?.id}
               </h2>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1">
+              <p className="text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                 {selectedIds.length > 1
                   ? `${selectedIds.length} Selected`
                   : "Buggy Details"}
@@ -1837,7 +1838,9 @@ export const Buggies: React.FC = () => {
                 setSelectedIds([]);
                 setIsPanelOpen(false);
               }}
-              className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700"
+              className="p-2 rounded-full transition-colors" style={{ color: 'rgba(223,230,242,0.6)' }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
             >
               <X size={20} />
             </button>
@@ -1849,16 +1852,17 @@ export const Buggies: React.FC = () => {
             {selectedIds.length === 1 && selectedBuggy && (
               <div className="space-y-8">
                 {/* Status Card */}
-                <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                <div className="rounded-2xl p-5 border" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-sm font-semibold text-slate-500">
+                    <span className="text-sm font-semibold" style={{ color: '#ffffff' }}>
                       Current Status
                     </span>
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold bg-white border shadow-sm`}
+                      className={`px-3 py-1 rounded-full text-xs font-bold border`}
                       style={{
                         color: getStatusColor(selectedBuggy.status),
                         borderColor: getStatusColor(selectedBuggy.status),
+                        backgroundColor: `${getStatusColor(selectedBuggy.status)}20`,
                       }}
                     >
                       {selectedBuggy.status}
@@ -1866,18 +1870,18 @@ export const Buggies: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                      <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         <Battery size={12} /> Battery
                       </div>
-                      <div className="text-xl font-bold text-slate-800">
+                      <div className="text-xl font-bold" style={{ color: '#ffffff' }}>
                         {selectedBuggy.battery}%
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                      <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         <Zap size={12} /> Est. Range
                       </div>
-                      <div className="text-xl font-bold text-slate-800">
+                      <div className="text-xl font-bold" style={{ color: '#ffffff' }}>
                         12 km
                       </div>
                     </div>
@@ -1886,57 +1890,60 @@ export const Buggies: React.FC = () => {
 
                 {/* Driver Info */}
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3">
+                  <h3 className="text-sm font-bold uppercase tracking-wider mb-3" style={{ color: '#ffffff' }}>
                     Assigned Driver
                   </h3>
-                  <div className="flex items-center gap-3 p-3 border border-slate-100 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-                    <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-500">
-                      <User size={20} />
+                  <div className="flex items-center gap-3 p-3 border rounded-xl transition-colors cursor-pointer" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1f2a44'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  >
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: '#0f3460' }}>
+                      <User size={20} style={{ color: '#ffffff' }} />
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-bold text-slate-800">
+                      <p className="text-sm font-bold" style={{ color: '#ffffff' }}>
                         {selectedBuggy.driver || "No Driver"}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         {selectedBuggy.driver ? "On Duty" : "Assign a driver"}
                       </p>
                     </div>
-                    <ChevronRight size={16} className="text-slate-300" />
+                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
                   </div>
                 </div>
 
                 {/* Quick Actions Grid */}
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3">
+                  <h3 className="text-sm font-bold uppercase tracking-wider mb-3" style={{ color: '#ffffff' }}>
                     Actions
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <MoveRight
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <MoveRight size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">Reassign Zone</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <Zap
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <Zap size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">Send to Charge</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <Wrench
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <Wrench size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">Maintenance</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <History
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <History size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">View History</span>
                     </button>
                   </div>
@@ -1947,40 +1954,55 @@ export const Buggies: React.FC = () => {
             {/* B. BULK ACTIONS STATE */}
             {selectedIds.length > 1 && (
               <div className="space-y-6">
-                <div className="p-4 bg-blue-50 text-blue-900 rounded-xl text-sm font-medium flex items-center gap-3">
+                <div className="p-4 rounded-xl text-sm font-medium flex items-center gap-3" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(61, 181, 255, 0.3)', border: '1px solid rgba(61, 181, 255, 0.3)', color: '#61b5ff' }}>
                   <CheckCircle2 size={18} />
                   You have selected {selectedIds.length} buggies.
                 </div>
 
                 <div className="space-y-2">
-                  <button className="w-full flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-[#0f3460] hover:shadow-md transition-all group">
-                    <span className="flex items-center gap-3 font-semibold text-slate-700 group-hover:text-[#0f3460]">
+                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  >
+                    <span className="flex items-center gap-3 font-semibold">
                       <MoveRight size={18} /> Move to Zone...
                     </span>
-                    <ChevronRight size={16} className="text-slate-300" />
+                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
                   </button>
-                  <button className="w-full flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-[#0f3460] hover:shadow-md transition-all group">
-                    <span className="flex items-center gap-3 font-semibold text-slate-700 group-hover:text-[#0f3460]">
+                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  >
+                    <span className="flex items-center gap-3 font-semibold">
                       <User size={18} /> Assign Driver...
                     </span>
-                    <ChevronRight size={16} className="text-slate-300" />
+                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
                   </button>
-                  <button className="w-full flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-[#0f3460] hover:shadow-md transition-all group">
-                    <span className="flex items-center gap-3 font-semibold text-slate-700 group-hover:text-[#0f3460]">
+                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  >
+                    <span className="flex items-center gap-3 font-semibold">
                       <Zap size={18} /> Send All to Charging
                     </span>
-                    <ChevronRight size={16} className="text-slate-300" />
+                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
                   </button>
-                  <button className="w-full flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-[#0f3460] hover:shadow-md transition-all group">
-                    <span className="flex items-center gap-3 font-semibold text-slate-700 group-hover:text-[#0f3460]">
+                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  >
+                    <span className="flex items-center gap-3 font-semibold">
                       <AlertTriangle size={18} /> Clear Alerts
                     </span>
-                    <ChevronRight size={16} className="text-slate-300" />
+                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
                   </button>
                 </div>
 
-                <div className="pt-6 border-t border-slate-100">
-                  <button className="w-full py-3 bg-red-50 text-red-600 font-bold rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2">
+                <div className="pt-6 border-t" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+                  <button className="w-full py-3 font-bold rounded-xl transition-colors flex items-center justify-center gap-2" style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                  >
                     <Trash2 size={18} /> Decommission Fleet
                   </button>
                 </div>
@@ -1988,14 +2010,6 @@ export const Buggies: React.FC = () => {
             )}
           </div>
 
-          {/* Footer Actions */}
-          {selectedIds.length === 1 && (
-            <div className="p-6 border-t border-slate-100 bg-slate-50">
-              <button className="w-full py-3 bg-[#0f3460] text-white font-bold rounded-xl hover:bg-[#1a1a2e] transition-colors shadow-lg shadow-blue-900/20">
-                Open Full Profile
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </div>

@@ -1998,7 +1998,7 @@ const RequestFormPanel: React.FC<{
               className={`flex-1 py-3 rounded-lg font-semibold text-white transition-colors ${
                 selectedBuggy
                   ? "bg-[#0f3460] hover:bg-[#1a1a2e]"
-                  : "bg-[#efc07b] hover:bg-[#d4a85f] text-[#0f3460]"
+                  : "bg-[#16213e] hover:bg-[#1a1a2e]"
               }`}
             >
               {mode === "edit"
@@ -3278,8 +3278,8 @@ export const Requests: React.FC = () => {
                 </h2>
               </div>
 
-              {/* Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Cards List - One per row, full width */}
+              <div className="space-y-4">
                 {groupedRequests[RequestStatus.Pending].map((request) => {
                   const borderColor = getBorderColor(request.raisedBy);
                   const glowShadow = getGlowShadow(request.raisedBy);
@@ -3466,7 +3466,7 @@ export const Requests: React.FC = () => {
                 {/* Table */}
                 <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                   {/* Table Header */}
-                  <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                  <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter" style={{ backgroundColor: '#16213e' }}>
                     <div className="col-span-2">Request ID</div>
                     <div className="col-span-2">Guest/Requester</div>
                     <div className="col-span-2">Pickup</div>
@@ -3632,19 +3632,20 @@ export const Requests: React.FC = () => {
         <div
           className={`
             absolute top-0 right-0 h-full w-[400px] 
-            bg-white shadow-2xl border-l border-slate-200 
+            shadow-2xl 
             transform transition-transform duration-300 ease-in-out z-20
             ${isPanelOpen ? "translate-x-0" : "translate-x-full"}
           `}
+          style={{ backgroundColor: '#16213e' }}
         >
           <div className="flex flex-col h-full">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+            <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
               <div>
-                <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+                <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
                   {selectedRequest.requestNumber}
                 </h2>
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1 font-inter">
+                <p className="text-xs font-semibold uppercase tracking-wider mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                   Request Details
                 </p>
               </div>
@@ -3653,7 +3654,9 @@ export const Requests: React.FC = () => {
                   setSelectedRequest(null);
                   setIsPanelOpen(false);
                 }}
-                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700"
+                className="p-2 rounded-full transition-colors" style={{ color: 'rgba(223,230,242,0.6)' }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
               >
                 <X size={20} />
               </button>
@@ -3662,13 +3665,13 @@ export const Requests: React.FC = () => {
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Request Info */}
-              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+              <div className="rounded-2xl p-5 border" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="text-lg font-manrope font-bold text-slate-900">
+                    <h3 className="text-lg font-manrope font-bold" style={{ color: '#ffffff' }}>
                       {selectedRequest.requestType}
                     </h3>
-                    <p className="text-sm text-slate-500 mt-1 font-inter">
+                    <p className="text-sm mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                       Requested {selectedRequest.requestedAt}
                     </p>
                   </div>
@@ -3725,24 +3728,24 @@ export const Requests: React.FC = () => {
               {/* Guest Information */}
               {selectedRequest.guestName !== "N/A" && (
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3 font-manrope">
+                  <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
                     Guest Information
                   </h3>
                   <div className="space-y-2">
-                    <div className="p-3 border border-slate-100 rounded-2xl">
-                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1 font-inter">
+                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         <User size={12} /> Guest Name
                       </div>
-                      <div className="text-sm font-bold text-slate-800 font-inter">
+                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
                         {selectedRequest.guestName}
                       </div>
                     </div>
                     {selectedRequest.guestRoom && (
-                      <div className="p-3 border border-slate-100 rounded-2xl">
-                        <div className="text-xs text-slate-400 mb-1 flex items-center gap-1 font-inter">
+                      <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                        <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                           <MapPin size={12} /> Room
                         </div>
-                        <div className="text-sm font-bold text-slate-800 font-inter">
+                        <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
                           {selectedRequest.guestRoom}
                         </div>
                       </div>
@@ -3753,29 +3756,29 @@ export const Requests: React.FC = () => {
 
               {/* Route Information */}
               <div>
-                <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3 font-manrope">
+                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
                   Route
                 </h3>
                 <div className="space-y-3">
-                  <div className="p-3 border border-slate-100 rounded-2xl bg-blue-50">
-                    <div className="text-xs text-blue-600 mb-1 flex items-center gap-1 font-inter">
+                  <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(61, 181, 255, 0.3)' }}>
+                    <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: '#61b5ff' }}>
                       <MapPin size={12} /> Pickup Location
                     </div>
-                    <div className="text-sm font-bold text-blue-800 font-inter">
+                    <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
                       {selectedRequest.pickupLocation}
                     </div>
-                    <div className="text-xs text-blue-600 mt-1 font-inter">
+                    <div className="text-xs mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                       Zone {selectedRequest.pickupZone}
                     </div>
                   </div>
-                  <div className="p-3 border border-slate-100 rounded-2xl bg-green-50">
-                    <div className="text-xs text-green-600 mb-1 flex items-center gap-1 font-inter">
+                  <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(101, 214, 134, 0.3)' }}>
+                    <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: '#65d686' }}>
                       <MapPin size={12} /> Dropoff Location
                     </div>
-                    <div className="text-sm font-bold text-green-800 font-inter">
+                    <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
                       {selectedRequest.dropoffLocation}
                     </div>
-                    <div className="text-xs text-green-600 mt-1 font-inter">
+                    <div className="text-xs mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                       Zone {selectedRequest.dropoffZone}
                     </div>
                   </div>
@@ -3784,56 +3787,56 @@ export const Requests: React.FC = () => {
 
               {/* Assignment */}
               <div>
-                <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3 font-manrope">
+                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
                   Assignment
                 </h3>
                 <div className="space-y-2">
                   {selectedRequest.assignedDriver ? (
-                    <div className="p-3 border border-slate-100 rounded-2xl">
-                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1 font-inter">
+                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         <User size={12} /> Assigned Driver
                       </div>
-                      <div className="text-sm font-bold text-slate-800 font-inter">
+                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
                         {selectedRequest.assignedDriver}
                       </div>
                     </div>
                   ) : (
-                    <div className="p-3 border border-slate-100 rounded-2xl bg-yellow-50">
-                      <div className="text-xs text-yellow-600 mb-1 font-inter">
+                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255, 221, 99, 0.3)' }}>
+                      <div className="text-xs mb-1 font-inter" style={{ color: '#ffdd63' }}>
                         No Driver Assigned
                       </div>
-                      <div className="text-sm text-yellow-700 font-inter">
+                      <div className="text-sm font-inter" style={{ color: '#ffffff' }}>
                         Assign a driver to this request
                       </div>
                     </div>
                   )}
                   {selectedRequest.assignedBuggy ? (
-                    <div className="p-3 border border-slate-100 rounded-2xl">
-                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1 font-inter">
+                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         <Car size={12} /> Assigned Buggy
                       </div>
-                      <div className="text-sm font-bold text-slate-800 font-inter">
+                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
                         {selectedRequest.assignedBuggy}
                       </div>
                     </div>
                   ) : (
                     selectedRequest.assignedDriver && (
-                      <div className="p-3 border border-slate-100 rounded-2xl bg-yellow-50">
-                        <div className="text-xs text-yellow-600 mb-1 font-inter">
+                      <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255, 221, 99, 0.3)' }}>
+                        <div className="text-xs mb-1 font-inter" style={{ color: '#ffdd63' }}>
                           No Buggy Assigned
                         </div>
-                        <div className="text-sm text-yellow-700 font-inter">
+                        <div className="text-sm font-inter" style={{ color: '#ffffff' }}>
                           Assign a buggy to this request
                         </div>
                       </div>
                     )
                   )}
                   {selectedRequest.estimatedPickup && (
-                    <div className="p-3 border border-blue-100 rounded-2xl bg-blue-50">
-                      <div className="text-xs text-blue-600 mb-1 flex items-center gap-1 font-inter">
+                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(61, 181, 255, 0.3)' }}>
+                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: '#61b5ff' }}>
                         <Clock size={12} /> Estimated Pickup
                       </div>
-                      <div className="text-sm font-bold text-blue-800 font-inter">
+                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
                         {selectedRequest.estimatedPickup}
                       </div>
                     </div>
@@ -3843,7 +3846,7 @@ export const Requests: React.FC = () => {
 
               {/* Timeline */}
               <div>
-                <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3 font-manrope">
+                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
                   Timeline
                 </h3>
                 <div className="space-y-3">
@@ -3882,12 +3885,12 @@ export const Requests: React.FC = () => {
                             >
                               {event.status}
                             </span>
-                            <span className="text-xs text-slate-400 font-inter">
+                            <span className="text-xs font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                               {event.timestamp}
                             </span>
                           </div>
                           {event.note && (
-                            <p className="text-xs text-slate-600 font-inter">
+                            <p className="text-xs font-inter" style={{ color: '#ffffff' }}>
                               {event.note}
                             </p>
                           )}
@@ -3900,11 +3903,12 @@ export const Requests: React.FC = () => {
 
               {/* Change Assigned Buggy */}
               <div>
-                <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3 font-manrope">
+                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
                   Change Assigned Buggy
                 </h3>
                 <select
-                  className="w-full px-4 py-2 rounded-2xl border border-slate-200 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#efc07b] font-inter"
+                  className="w-full px-4 py-2 rounded-2xl border focus:outline-none focus:ring-2 focus:ring-[#efc07b] font-inter"
+                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
                   value={selectedRequest.assignedBuggy || ""}
                   onChange={() => {
                     // Handle buggy change
@@ -3922,12 +3926,13 @@ export const Requests: React.FC = () => {
 
               {/* Add Note */}
               <div>
-                <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3 font-manrope">
+                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
                   Add Note
                 </h3>
                 <textarea
                   placeholder="Add a note for supervisors..."
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#efc07b] resize-none font-inter"
+                  className="w-full px-4 py-3 rounded-2xl border resize-none font-inter focus:outline-none focus:ring-2 focus:ring-[#efc07b]"
+                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff', placeholder: 'rgba(223,230,242,0.6)' }}
                   rows={4}
                   defaultValue={selectedRequest.notes || ""}
                 />
@@ -3935,26 +3940,26 @@ export const Requests: React.FC = () => {
 
               {/* Actions */}
               <div>
-                <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-3 font-manrope">
+                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
                   Actions
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   {selectedRequest.status === RequestStatus.Pending && (
                     <>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                        <Car
-                          size={20}
-                          className="text-[#0f3460] group-hover:text-[#efc07b]"
-                        />
+                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      >
+                        <Car size={20} style={{ color: '#ffffff' }} />
                         <span className="text-xs font-bold font-inter">
                           Assign Buggy
                         </span>
                       </button>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                        <XCircle
-                          size={20}
-                          className="text-[#0f3460] group-hover:text-[#efc07b]"
-                        />
+                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      >
+                        <XCircle size={20} style={{ color: '#ffffff' }} />
                         <span className="text-xs font-bold font-inter">
                           Cancel
                         </span>
@@ -3963,20 +3968,20 @@ export const Requests: React.FC = () => {
                   )}
                   {selectedRequest.status === RequestStatus.Assigned && (
                     <>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                        <Edit
-                          size={20}
-                          className="text-[#0f3460] group-hover:text-[#efc07b]"
-                        />
+                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      >
+                        <Edit size={20} style={{ color: '#ffffff' }} />
                         <span className="text-xs font-bold font-inter">
                           Reassign
                         </span>
                       </button>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                        <CheckCircle2
-                          size={20}
-                          className="text-[#0f3460] group-hover:text-[#efc07b]"
-                        />
+                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      >
+                        <CheckCircle2 size={20} style={{ color: '#ffffff' }} />
                         <span className="text-xs font-bold font-inter">
                           Mark Complete
                         </span>
@@ -3984,11 +3989,11 @@ export const Requests: React.FC = () => {
                     </>
                   )}
                   {selectedRequest.status === RequestStatus.EnRoute && (
-                    <button className="w-full flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <CheckCircle2
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="w-full flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <CheckCircle2 size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold font-inter">
                         Mark Complete
                       </span>

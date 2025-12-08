@@ -296,7 +296,7 @@ export const Staff: React.FC = () => {
                   {/* Supervisor Rows */}
                   <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                     {/* Table Header */}
-                    <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                    <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter" style={{ backgroundColor: '#16213e' }}>
                       <div className="col-span-1"></div>
                       <div className="col-span-5">Staff</div>
                       <div className="col-span-3">Role</div>
@@ -372,7 +372,7 @@ export const Staff: React.FC = () => {
             // Maintenance flat list
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
               {/* Table Header */}
-              <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+              <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter" style={{ backgroundColor: '#16213e' }}>
                 <div className="col-span-1"></div>
                 <div className="col-span-3">Staff</div>
                 <div className="col-span-2">Status</div>

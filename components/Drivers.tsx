@@ -397,7 +397,7 @@ export const Drivers: React.FC = () => {
                 {!isCollapsed && (
                   <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                     {/* Table Header */}
-                    <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider font-inter">
+                    <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter" style={{ backgroundColor: '#16213e' }}>
                       <div className="col-span-1"></div>
                       <div className="col-span-3">Driver</div>
                       <div className="col-span-2">Status</div>
@@ -516,21 +516,22 @@ export const Drivers: React.FC = () => {
       <div
         className={`
           absolute top-0 right-0 h-full w-[400px] 
-          bg-white shadow-2xl border-l border-slate-200 
+          shadow-2xl 
           transform transition-transform duration-300 ease-in-out z-20
           ${isPanelOpen ? "translate-x-0" : "translate-x-full"}
         `}
+        style={{ backgroundColor: '#16213e' }}
       >
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-100">
+          <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
             <div>
-              <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+              <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
                 {selectedIds.length > 1
                   ? "Bulk Actions"
                   : selectedDriver?.name || "Driver Details"}
               </h2>
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1">
+              <p className="text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                 {selectedIds.length > 1
                   ? `${selectedIds.length} Selected`
                   : "Driver Details"}
@@ -541,7 +542,9 @@ export const Drivers: React.FC = () => {
                 setSelectedIds([]);
                 setIsPanelOpen(false);
               }}
-              className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700"
+              className="p-2 rounded-full transition-colors" style={{ color: 'rgba(223,230,242,0.6)' }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
             >
               <X size={20} />
             </button>
@@ -554,35 +557,36 @@ export const Drivers: React.FC = () => {
               <div className="space-y-8">
                 {/* Driver Profile Section */}
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-4">
+                  <h3 className="text-sm font-bold uppercase tracking-wider mb-4" style={{ color: '#ffffff' }}>
                     Driver Profile
                   </h3>
-                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                  <div className="rounded-2xl p-5 border" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
                     <div className="flex items-center gap-4 mb-4">
                       <img
                         src={selectedDriver.avatar}
                         alt={selectedDriver.name}
-                        className="w-20 h-20 rounded-full object-cover border-2 border-slate-200"
+                        className="w-20 h-20 rounded-full object-cover border-2"
+                        style={{ borderColor: 'rgba(255,255,255,0.2)' }}
                       />
                       <div>
-                        <h4 className="text-lg font-manrope font-bold text-slate-900">
+                        <h4 className="text-lg font-manrope font-bold" style={{ color: '#ffffff' }}>
                           {selectedDriver.name}
                         </h4>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm" style={{ color: 'rgba(223,230,242,0.6)' }}>
                           {selectedDriver.employeeId}
                         </p>
                       </div>
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-center gap-2 text-sm">
-                        <Phone size={14} className="text-slate-400" />
-                        <span className="text-slate-600">
+                        <Phone size={14} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                        <span style={{ color: '#ffffff' }}>
                           {selectedDriver.contactNumber}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 text-sm">
-                        <Briefcase size={14} className="text-slate-400" />
-                        <span className="text-slate-600">
+                        <Briefcase size={14} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                        <span style={{ color: '#ffffff' }}>
                           {selectedDriver.yearsExperience} years experience
                         </span>
                       </div>
@@ -592,44 +596,44 @@ export const Drivers: React.FC = () => {
 
                 {/* Assignment Section */}
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-4">
+                  <h3 className="text-sm font-bold uppercase tracking-wider mb-4" style={{ color: '#ffffff' }}>
                     Assignment
                   </h3>
                   <div className="space-y-3">
-                    <div className="p-3 border border-slate-100 rounded-xl">
-                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                    <div className="p-3 border rounded-xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                      <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         <Car size={12} /> Current Buggy
                       </div>
-                      <div className="text-sm font-bold text-slate-800">
+                      <div className="text-sm font-bold" style={{ color: '#ffffff' }}>
                         {selectedDriver.assignedBuggy || "None"}
                       </div>
                     </div>
-                    <div className="p-3 border border-slate-100 rounded-xl">
-                      <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                    <div className="p-3 border rounded-xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                      <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         <MapPin size={12} /> Current Zone
                       </div>
-                      <div className="text-sm font-bold text-slate-800">
+                      <div className="text-sm font-bold" style={{ color: '#ffffff' }}>
                         {selectedDriver.assignedZone
                           ? getZoneDisplayName(selectedDriver.assignedZone)
                           : "Unassigned"}
                       </div>
                     </div>
                     {selectedDriver.currentPickupPoint && (
-                      <div className="p-3 border border-slate-100 rounded-xl">
-                        <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                      <div className="p-3 border rounded-xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                        <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                           <MapPin size={12} /> Current Pickup Point
                         </div>
-                        <div className="text-sm font-bold text-slate-800">
+                        <div className="text-sm font-bold" style={{ color: '#ffffff' }}>
                           {selectedDriver.currentPickupPoint}
                         </div>
                       </div>
                     )}
                     {selectedDriver.activeRequest && (
-                      <div className="p-3 border border-blue-100 rounded-xl bg-blue-50">
-                        <div className="text-xs text-blue-600 mb-1 flex items-center gap-1">
+                      <div className="p-3 border rounded-xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(61, 181, 255, 0.3)' }}>
+                        <div className="text-xs mb-1 flex items-center gap-1" style={{ color: '#61b5ff' }}>
                           <Clock size={12} /> Active Request
                         </div>
-                        <div className="text-sm font-bold text-blue-800">
+                        <div className="text-sm font-bold" style={{ color: '#ffffff' }}>
                           {selectedDriver.activeRequest}
                         </div>
                       </div>
@@ -639,31 +643,31 @@ export const Drivers: React.FC = () => {
 
                 {/* Performance Metrics */}
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-4">
+                  <h3 className="text-sm font-bold uppercase tracking-wider mb-4" style={{ color: '#ffffff' }}>
                     Performance Metrics
                   </h3>
-                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                  <div className="rounded-2xl p-5 border" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
-                        <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                        <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                           <TrendingUp size={12} /> Trips Today
                         </div>
-                        <div className="text-xl font-bold text-slate-800">
+                        <div className="text-xl font-bold" style={{ color: '#ffffff' }}>
                           {selectedDriver.tripsToday}
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                        <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                           <Clock size={12} /> Avg Trip Time
                         </div>
-                        <div className="text-xl font-bold text-slate-800">
+                        <div className="text-xl font-bold" style={{ color: '#ffffff' }}>
                           {selectedDriver.avgTripTime}
                         </div>
                       </div>
                     </div>
                     {selectedDriver.historicalTrips.length > 0 && (
                       <div>
-                        <div className="text-xs text-slate-400 mb-2 uppercase font-semibold">
+                        <div className="text-xs mb-2 uppercase font-semibold" style={{ color: 'rgba(223,230,242,0.6)' }}>
                           Recent Trips
                         </div>
                         <div className="space-y-2">
@@ -672,7 +676,7 @@ export const Drivers: React.FC = () => {
                             .map((trip, idx) => (
                               <div
                                 key={idx}
-                                className="text-xs text-slate-600 p-2 bg-white rounded border border-slate-100"
+                                className="text-xs p-2 rounded border" style={{ color: '#ffffff', backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)' }}
                               >
                                 {trip.from} → {trip.to} ({trip.duration})
                               </div>
@@ -685,52 +689,52 @@ export const Drivers: React.FC = () => {
 
                 {/* Actions Section */}
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f3460] uppercase tracking-wider mb-4">
+                  <h3 className="text-sm font-bold uppercase tracking-wider mb-4" style={{ color: '#ffffff' }}>
                     Actions
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <Car
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <Car size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">Assign Buggy</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <MoveRight
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <MoveRight size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">Reassign Zone</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <Clock
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <Clock size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">Mark Break</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <X
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <X size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">Mark Shift End</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <Trash2
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <Trash2 size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">
                         Remove Assignment
                       </span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-200 hover:border-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all group gap-2">
-                      <History
-                        size={20}
-                        className="text-[#0f3460] group-hover:text-[#efc07b]"
-                      />
+                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    >
+                      <History size={20} style={{ color: '#ffffff' }} />
                       <span className="text-xs font-bold">
                         View Full History
                       </span>
@@ -778,14 +782,6 @@ export const Drivers: React.FC = () => {
             )}
           </div>
 
-          {/* Footer Actions */}
-          {selectedIds.length === 1 && (
-            <div className="p-6 border-t border-slate-100 bg-slate-50">
-              <button className="w-full py-3 bg-[#0f3460] text-white font-bold rounded-xl hover:bg-[#1a1a2e] transition-colors shadow-lg shadow-blue-900/20">
-                Open Full Profile
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </div>

@@ -1214,7 +1214,7 @@ export const Dashboard: React.FC = () => {
       {/* Main Content Grid */}
       <div className="grid grid-cols-12 gap-6 items-start">
         {/* Left Column: Map & Tabs */}
-        <div className="col-span-12 lg:col-span-9 flex flex-col gap-2">
+        <div className="col-span-12 lg:col-span-9 flex flex-col" style={{ gap: '36px' }}>
           {/* Zone Tabs - Centered above map */}
           <div className="flex justify-center">
             <ZoneTabs selected={selectedZone} onSelect={handleZoneSelect} />
@@ -1405,7 +1405,7 @@ export const Dashboard: React.FC = () => {
           </GlassCard>
 
           {/* Map Legend - Buggy Status */}
-          <GlassCard className="w-full p-[40px] mt-5">
+          <GlassCard className="w-full p-4">
             <div className="flex flex-col items-center gap-3">
               <h3
                 className="text-sm font-manrope font-semibold uppercase tracking-wider"
@@ -2044,12 +2044,6 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Footer Actions */}
-            <div className="p-6 border-t border-slate-100 bg-slate-50">
-              <button className="w-full py-3 bg-[#0f3460] text-white font-bold rounded-xl hover:bg-[#1a1a2e] transition-colors shadow-lg shadow-blue-900/20">
-                Open Full Profile
-              </button>
-            </div>
           </div>
         </div>
       )}

@@ -2007,12 +2007,6 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
               </div>
             </div>
 
-            {/* Footer Actions */}
-            <div className="p-6 border-t border-slate-100 bg-slate-50">
-              <button className="w-full py-3 bg-[#0f3460] text-white font-bold rounded-xl hover:bg-[#1a1a2e] transition-colors shadow-lg shadow-blue-900/20">
-                Open Full Profile
-              </button>
-            </div>
           </div>
         </div>
       )}
