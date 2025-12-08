@@ -1405,7 +1405,7 @@ export const Dashboard: React.FC = () => {
           </GlassCard>
 
           {/* Map Legend - Buggy Status */}
-          <GlassCard className="w-full p-4">
+          <GlassCard className="w-full p-[40px] mt-5">
             <div className="flex flex-col items-center gap-3">
               <h3
                 className="text-sm font-manrope font-semibold uppercase tracking-wider"
