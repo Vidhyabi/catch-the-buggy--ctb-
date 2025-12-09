@@ -856,7 +856,7 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
       y: 0.8 * MAP_HEIGHT,
       status: BuggyStatus.Active,
       battery: 85,
-      driver: "John D.",
+      driver: "John Martinez",
       location: "Grand Lobby",
       zone: ZoneId.A,
       lastUpdated: "1 min ago",
@@ -2006,7 +2006,6 @@ const FullInteractiveMap: React.FC<{ assignedZone: ZoneId | null }> = ({
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       )}

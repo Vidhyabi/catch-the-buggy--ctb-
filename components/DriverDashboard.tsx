@@ -54,7 +54,7 @@ interface Task {
 
 // Mock Data
 const MOCK_DRIVER = {
-  name: "John Martinez",
+  name: "Amit",
   avatar: "https://picsum.photos/80/80?random=1",
   status: "Active" as "Active" | "Break" | "Off Duty",
   contactNumber: "+1 (555) 123-4567",

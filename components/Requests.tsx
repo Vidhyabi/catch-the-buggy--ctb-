@@ -612,7 +612,7 @@ const getZoneBuggies = (zone: ZoneId | null): BuggyInfo[] => {
       zone: ZoneId.A,
       status: BuggyStatus.Active,
       location: "Grand Lobby",
-      driver: "John D.",
+      driver: "John Martinez",
       assignedRequest: "REQ-001",
     },
     {
@@ -790,8 +790,37 @@ export const getAvailableBuggies = (zone: ZoneId | null): BuggyInfo[] => {
       buggy.driver && // Must have driver assigned
       (buggy.battery === undefined || buggy.battery > 25) && // Battery > 25% (default to true if not specified)
       !buggy.assignedRequest && // Not currently in an active task
-      buggy.status !== BuggyStatus.Maintenance // Not in maintenance
+      buggy.status !== BuggyStatus.Maintenance && // Not in maintenance
+      buggy.status !== BuggyStatus.Charging // Not charging
   );
+};
+
+// Helper: Get en-route/active buggies for a zone
+// Rules: Has assignedRequest OR status is "En Route"
+export const getEnRouteBuggies = (zone: ZoneId | null): BuggyInfo[] => {
+  if (!zone) return [];
+  return getZoneBuggies(zone).filter(
+    (buggy) =>
+      buggy.driver && // Must have driver assigned
+      (buggy.assignedRequest || // Has active request
+        buggy.status === "En Route") && // Status is En Route
+      buggy.status !== BuggyStatus.Maintenance && // Not in maintenance
+      buggy.status !== BuggyStatus.Charging // Not charging
+  );
+};
+
+// Helper: Get selectable buggies for request assignment (Available + En-route/Active only)
+// Excludes: Unassigned, Maintenance, Charging
+export const getSelectableBuggies = (zone: ZoneId | null): BuggyInfo[] => {
+  if (!zone) return [];
+  const available = getAvailableBuggies(zone);
+  const enRoute = getEnRouteBuggies(zone);
+  // Combine and remove duplicates
+  const all = [...available, ...enRoute];
+  const unique = all.filter(
+    (buggy, index, self) => index === self.findIndex((b) => b.id === buggy.id)
+  );
+  return unique;
 };
 
 // Helper: Get driver from buggy ID
@@ -1053,15 +1082,14 @@ const RequestCard: React.FC<RequestCardProps> = ({
   toLabel,
   passengers,
   createdAt,
-  buggyLabel,
-  driverLabel,
+  buggyLabel: _buggyLabel,
+  driverLabel: _driverLabel,
   isSelected = false,
   onClick,
   onAssignClick,
   onAbortClick,
 }) => {
   const StatusIcon = getStatusIcon(status as RequestStatus);
-  const statusColor = getStatusColor(status as RequestStatus);
   const priorityColor = getPriorityColor(
     priority === "high"
       ? RequestPriority.VIP
@@ -1260,7 +1288,7 @@ const RequestFormPanel: React.FC<{
   mode,
   request,
   isEmergencyMode,
-  onEmergencyToggle,
+  onEmergencyToggle: _onEmergencyToggle,
   onSubmit,
   onUpdate,
   onDelete,
@@ -1350,28 +1378,37 @@ const RequestFormPanel: React.FC<{
     }
   }, [mode, request, isEmergencyMode]);
 
-  // Get buggies from selected buggy zone, or supervisor zone if no buggy zone selected
-  const buggyZoneForSelection = buggyZone || supervisorZone;
-  
-  const availableBuggies = useMemo(
-    () => getAvailableBuggies(buggyZoneForSelection),
+  // For zone supervisors, use their assigned zone directly (no zone selection needed)
+  // For operations managers, use selected buggy zone or allow zone selection
+  const buggyZoneForSelection: ZoneId | null =
+    supervisorZone || buggyZone || null;
+
+  // Get only selectable buggies (Available + En-route/Active, excluding Unassigned, Maintenance, Charging)
+  const selectableBuggies = useMemo(
+    () => getSelectableBuggies(buggyZoneForSelection),
     [buggyZoneForSelection]
   );
 
-  const unassignedBuggies = useMemo(
-    () => getUnassignedBuggies(buggyZoneForSelection),
-    [buggyZoneForSelection]
+  // Separate into Available and En-route/Active for display
+  const availableBuggies = useMemo(
+    () =>
+      selectableBuggies.filter(
+        (buggy) => !buggy.assignedRequest && buggy.status !== "En Route"
+      ),
+    [selectableBuggies]
   );
-  
-  // Also get all buggies from the selected zone (including those with assigned requests)
-  const allZoneBuggies = useMemo(
-    () => getZoneBuggies(buggyZoneForSelection),
-    [buggyZoneForSelection]
+
+  const enRouteBuggies = useMemo(
+    () =>
+      selectableBuggies.filter(
+        (buggy) => buggy.assignedRequest || buggy.status === "En Route"
+      ),
+    [selectableBuggies]
   );
 
   const selectedBuggyData = useMemo(
-    () => availableBuggies.find((b) => b.id === selectedBuggy),
-    [availableBuggies, selectedBuggy]
+    () => selectableBuggies.find((b) => b.id === selectedBuggy),
+    [selectableBuggies, selectedBuggy]
   );
 
   const selectedDriver = useMemo(
@@ -1856,42 +1893,46 @@ const RequestFormPanel: React.FC<{
             Buggy Selection (Optional)
           </label>
           <div className="space-y-2">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setBuggyZoneDropdownOpen(!buggyZoneDropdownOpen);
-                  setFromZoneDropdownOpen(false);
-                  setFromStopDropdownOpen(false);
-                  setToZoneDropdownOpen(false);
-                  setToStopDropdownOpen(false);
-                  setBuggyDropdownOpen(false);
-                }}
-                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
-              >
-                <span>{buggyZone ? `Zone ${buggyZone}` : "Select Zone"}</span>
-                <ChevronDown size={16} className="text-slate-400" />
-              </button>
-              {buggyZoneDropdownOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
-                  {Object.values(ZoneId).map((zone) => (
-                    <button
-                      key={zone}
-                      type="button"
-                      onClick={() => {
-                        setBuggyZone(zone);
-                        setBuggyZoneDropdownOpen(false);
-                        setSelectedBuggy("");
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
-                    >
-                      Zone {zone}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            {buggyZone && (
+            {/* Zone Selection - Only show for operations managers (no supervisorZone) */}
+            {!supervisorZone && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBuggyZoneDropdownOpen(!buggyZoneDropdownOpen);
+                    setFromZoneDropdownOpen(false);
+                    setFromStopDropdownOpen(false);
+                    setToZoneDropdownOpen(false);
+                    setToStopDropdownOpen(false);
+                    setBuggyDropdownOpen(false);
+                  }}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+                >
+                  <span>{buggyZone ? `Zone ${buggyZone}` : "Select Zone"}</span>
+                  <ChevronDown size={16} className="text-slate-400" />
+                </button>
+                {buggyZoneDropdownOpen && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                    {Object.values(ZoneId).map((zone) => (
+                      <button
+                        key={zone}
+                        type="button"
+                        onClick={() => {
+                          setBuggyZone(zone);
+                          setBuggyZoneDropdownOpen(false);
+                          setSelectedBuggy("");
+                        }}
+                        className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                      >
+                        Zone {zone}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {/* Show buggy dropdown if zone is selected (for ops manager) or if supervisor has a zone */}
+            {(buggyZone || supervisorZone) && (
               <div className="relative">
                 <button
                   type="button"
@@ -1916,28 +1957,28 @@ const RequestFormPanel: React.FC<{
                 </button>
                 {buggyDropdownOpen && (
                   <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
-                    {unassignedBuggies.length === 0 &&
-                    availableBuggies.length === 0 ? (
+                    {availableBuggies.length === 0 &&
+                    enRouteBuggies.length === 0 ? (
                       <div className="px-4 py-3 text-sm text-slate-500">
-                        No available buggies in Zone {buggyZone}
+                        No available buggies in Zone {buggyZoneForSelection}
                       </div>
                     ) : (
                       <>
-                        {/* Unassigned Section */}
-                        {unassignedBuggies.length > 0 && (
+                        {/* En-route/Active Section */}
+                        {enRouteBuggies.length > 0 && (
                           <>
-                            <div className="px-4 py-2 bg-orange-50 border-b border-orange-200">
+                            <div className="px-4 py-2 bg-blue-50 border-b border-blue-200">
                               <div className="flex items-center gap-2">
                                 <div
                                   className="w-2 h-2 rounded-full"
-                                  style={{ backgroundColor: "#F6A723" }}
+                                  style={{ backgroundColor: "#3b82f6" }}
                                 />
-                                <span className="text-xs font-semibold text-orange-800 uppercase">
-                                  Unassigned
+                                <span className="text-xs font-semibold text-blue-800 uppercase">
+                                  En-route/Active
                                 </span>
                               </div>
                             </div>
-                            {unassignedBuggies.map((buggy) => (
+                            {enRouteBuggies.map((buggy) => (
                               <button
                                 key={buggy.id}
                                 type="button"
@@ -1946,14 +1987,12 @@ const RequestFormPanel: React.FC<{
                                   setBuggyDropdownOpen(false);
                                 }}
                                 className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm border-b border-slate-100"
-                                disabled
-                                style={{ opacity: 0.6, cursor: "not-allowed" }}
                               >
                                 <div className="font-semibold">
                                   Buggy {buggy.id}
                                 </div>
                                 <div className="text-xs text-slate-500">
-                                  {buggy.location} • Driver Required
+                                  {buggy.location}
                                 </div>
                               </button>
                             ))}
@@ -2091,8 +2130,9 @@ const RequestFormPanel: React.FC<{
   );
 };
 
-// EmergencyDispatchModal Component
-const EmergencyDispatchModal: React.FC<{
+// EmergencyDispatchModal Component (unused - kept for future use)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const EmergencyDispatchModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
   supervisorZone: ZoneId | null;
@@ -2332,8 +2372,9 @@ const EmergencyDispatchModal: React.FC<{
   );
 };
 
-// RequestDetailDrawer Component
-const RequestDetailDrawer: React.FC<{
+// RequestDetailDrawer Component (unused - kept for future use)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const RequestDetailDrawer: React.FC<{
   request: Request | null;
   isOpen: boolean;
   onClose: () => void;
@@ -2359,11 +2400,6 @@ const RequestDetailDrawer: React.FC<{
 
   const availableBuggies = useMemo(
     () => getAvailableBuggies(supervisorZone),
-    [supervisorZone]
-  );
-
-  const unassignedBuggies = useMemo(
-    () => getUnassignedBuggies(supervisorZone),
     [supervisorZone]
   );
 
@@ -2629,7 +2665,6 @@ export const Requests: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
   const [isEmergencyMode, setIsEmergencyMode] = useState(false);
   const [panelMode, setPanelMode] = useState<"create" | "edit" | "emergency">(
     "create"
@@ -2691,11 +2726,22 @@ export const Requests: React.FC = () => {
       ],
     };
     setRequests([...requests, newRequest]);
-    
-    // Show toast notification based on whether buggy is assigned
-    if (activeRole === "zone_supervisor" || activeRole === "operations_manager") {
-      const toastMessage = requestData.assignedBuggy 
-        ? "Request created and assigned" 
+    console.log(activeRole);
+    // Show toast notification
+    if (activeRole === "zone_supervisor") {
+      // For supervisors, show message based on buggy assignment
+      const toastMessage = requestData.assignedBuggy
+        ? `Request created and assigned to ${requestData.assignedBuggy}`
+        : "Request created";
+      console.log(toastMessage);
+      setToast({ message: toastMessage, visible: true });
+      setTimeout(() => {
+        setToast({ message: "", visible: false });
+      }, 3000);
+    } else if (activeRole === "operations_manager") {
+      // For operations managers, show different message based on buggy assignment
+      const toastMessage = requestData.assignedBuggy
+        ? `Request created and assigned to ${requestData.assignedBuggy}`
         : "Request created";
       setToast({ message: toastMessage, visible: true });
       setTimeout(() => {
@@ -2854,6 +2900,7 @@ export const Requests: React.FC = () => {
         document.removeEventListener("keydown", handleEscKey);
       };
     }
+    return undefined;
   }, [isEmergencyMode, selectedRequest]);
 
   const handleCancelEdit = () => {
@@ -2903,314 +2950,342 @@ export const Requests: React.FC = () => {
   // Render supervisor two-column layout
   if (activeRole === "zone_supervisor") {
     return (
-      <div className="flex h-[calc(100vh-64px)] overflow-hidden relative bg-slate-50">
-        {/* LEFT SIDE - Request Cards */}
-        <div
-          className={`flex-[2] flex flex-col overflow-hidden transition-all ${
-            isEmergencyMode ? "blur-sm pointer-events-none" : ""
-          }`}
-        >
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {/* Pending */}
-            {supervisorGroupedRequests[RequestStatus.Pending].length > 0 && (
-              <div>
-                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
-                  Pending (
-                  {supervisorGroupedRequests[RequestStatus.Pending].length})
-                </h3>
-                <div className="space-y-3">
-                  {supervisorGroupedRequests[RequestStatus.Pending].map(
-                    (request) => {
-                      const driverName = request.assignedBuggy
-                        ? getDriverFromBuggy(request.assignedBuggy)
-                        : null;
-                      return (
-                        <RequestCard
-                          key={request.id}
-                          requestNumber={request.requestNumber}
-                          guestName={request.guestName}
-                          guestType={
-                            request.raisedBy === RequestRaisedBy.VIP
-                              ? "vip"
-                              : "guest"
-                          }
-                          priority={
-                            request.priority === RequestPriority.VIP
-                              ? "high"
-                              : request.priority === RequestPriority.Critical
-                              ? "urgent"
-                              : "normal"
-                          }
-                          status={
-                            request.status === RequestStatus.Pending
-                              ? "pending"
-                              : request.status === RequestStatus.Assigned
-                              ? "assigned"
-                              : request.status === RequestStatus.EnRoute
-                              ? "en_route"
-                              : request.status === RequestStatus.Completed
-                              ? "completed"
-                              : "completed"
-                          }
-                          fromLabel={request.pickupLocation}
-                          toLabel={request.dropoffLocation}
-                          passengers={request.passengers || 1}
-                          createdAt={request.requestedAt}
-                          buggyLabel={request.assignedBuggy || undefined}
-                          driverLabel={driverName || undefined}
-                          isSelected={selectedRequest?.id === request.id}
-                          onClick={() => handleRequestClick(request)}
-                          onAssignClick={() => handleRequestClick(request)}
-                          onAbortClick={() => {
-                            // Handle abort logic
-                            handleRequestClick(request);
-                          }}
-                        />
-                      );
-                    }
-                  )}
+      <>
+        <div className="flex h-[calc(100vh-64px)] overflow-hidden relative bg-slate-50">
+          {/* LEFT SIDE - Request Cards */}
+          <div
+            className={`flex-[2] flex flex-col overflow-hidden transition-all ${
+              isEmergencyMode ? "blur-sm pointer-events-none" : ""
+            }`}
+          >
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Pending */}
+              {supervisorGroupedRequests[RequestStatus.Pending].length > 0 && (
+                <div>
+                  <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                    Pending (
+                    {supervisorGroupedRequests[RequestStatus.Pending].length})
+                  </h3>
+                  <div className="space-y-3">
+                    {supervisorGroupedRequests[RequestStatus.Pending].map(
+                      (request) => {
+                        const driverName = request.assignedBuggy
+                          ? getDriverFromBuggy(request.assignedBuggy)
+                          : null;
+                        return (
+                          <RequestCard
+                            key={request.id}
+                            requestNumber={request.requestNumber}
+                            guestName={request.guestName}
+                            guestType={
+                              request.raisedBy === RequestRaisedBy.VIP
+                                ? "vip"
+                                : "guest"
+                            }
+                            priority={
+                              request.priority === RequestPriority.VIP
+                                ? "high"
+                                : request.priority === RequestPriority.Critical
+                                ? "urgent"
+                                : "normal"
+                            }
+                            status={
+                              request.status === RequestStatus.Pending
+                                ? "pending"
+                                : request.status === RequestStatus.Assigned
+                                ? "assigned"
+                                : request.status === RequestStatus.EnRoute
+                                ? "en_route"
+                                : request.status === RequestStatus.Completed
+                                ? "completed"
+                                : "completed"
+                            }
+                            fromLabel={request.pickupLocation}
+                            toLabel={request.dropoffLocation}
+                            passengers={request.passengers || 1}
+                            createdAt={request.requestedAt}
+                            buggyLabel={request.assignedBuggy || undefined}
+                            driverLabel={driverName || undefined}
+                            isSelected={selectedRequest?.id === request.id}
+                            onClick={() => handleRequestClick(request)}
+                            onAssignClick={() => handleRequestClick(request)}
+                            onAbortClick={() => {
+                              // Handle abort logic
+                              handleRequestClick(request);
+                            }}
+                          />
+                        );
+                      }
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {/* Assigned */}
-            {supervisorGroupedRequests[RequestStatus.Assigned].length > 0 && (
-              <div>
-                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
-                  Assigned (
-                  {supervisorGroupedRequests[RequestStatus.Assigned].length})
-                </h3>
-                <div className="space-y-3">
-                  {supervisorGroupedRequests[RequestStatus.Assigned].map(
-                    (request) => {
-                      const driverName = request.assignedBuggy
-                        ? getDriverFromBuggy(request.assignedBuggy)
-                        : null;
-                      return (
-                        <RequestCard
-                          key={request.id}
-                          requestNumber={request.requestNumber}
-                          guestName={request.guestName}
-                          guestType={
-                            request.raisedBy === RequestRaisedBy.VIP
-                              ? "vip"
-                              : "guest"
-                          }
-                          priority={
-                            request.priority === RequestPriority.VIP
-                              ? "high"
-                              : request.priority === RequestPriority.Critical
-                              ? "urgent"
-                              : "normal"
-                          }
-                          status={
-                            request.status === RequestStatus.Pending
-                              ? "pending"
-                              : request.status === RequestStatus.Assigned
-                              ? "assigned"
-                              : request.status === RequestStatus.EnRoute
-                              ? "en_route"
-                              : request.status === RequestStatus.Completed
-                              ? "completed"
-                              : "completed"
-                          }
-                          fromLabel={request.pickupLocation}
-                          toLabel={request.dropoffLocation}
-                          passengers={request.passengers || 1}
-                          createdAt={request.requestedAt}
-                          buggyLabel={request.assignedBuggy || undefined}
-                          driverLabel={driverName || undefined}
-                          isSelected={selectedRequest?.id === request.id}
-                          onClick={() => handleRequestClick(request)}
-                          onAssignClick={() => handleRequestClick(request)}
-                          onAbortClick={() => {
-                            // Handle abort logic
-                            handleRequestClick(request);
-                          }}
-                        />
-                      );
-                    }
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* En-route */}
-            {supervisorGroupedRequests[RequestStatus.EnRoute].length > 0 && (
-              <div>
-                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
-                  En-route (
-                  {supervisorGroupedRequests[RequestStatus.EnRoute].length})
-                </h3>
-                <div className="space-y-3">
-                  {supervisorGroupedRequests[RequestStatus.EnRoute].map(
-                    (request) => {
-                      const driverName = request.assignedBuggy
-                        ? getDriverFromBuggy(request.assignedBuggy)
-                        : null;
-                      return (
-                        <RequestCard
-                          key={request.id}
-                          requestNumber={request.requestNumber}
-                          guestName={request.guestName}
-                          guestType={
-                            request.raisedBy === RequestRaisedBy.VIP
-                              ? "vip"
-                              : "guest"
-                          }
-                          priority={
-                            request.priority === RequestPriority.VIP
-                              ? "high"
-                              : request.priority === RequestPriority.Critical
-                              ? "urgent"
-                              : "normal"
-                          }
-                          status={
-                            request.status === RequestStatus.Pending
-                              ? "pending"
-                              : request.status === RequestStatus.Assigned
-                              ? "assigned"
-                              : request.status === RequestStatus.EnRoute
-                              ? "en_route"
-                              : request.status === RequestStatus.Completed
-                              ? "completed"
-                              : "completed"
-                          }
-                          fromLabel={request.pickupLocation}
-                          toLabel={request.dropoffLocation}
-                          passengers={request.passengers || 1}
-                          createdAt={request.requestedAt}
-                          buggyLabel={request.assignedBuggy || undefined}
-                          driverLabel={driverName || undefined}
-                          isSelected={selectedRequest?.id === request.id}
-                          onClick={() => handleRequestClick(request)}
-                          onAssignClick={() => handleRequestClick(request)}
-                          onAbortClick={() => {
-                            // Handle abort logic
-                            handleRequestClick(request);
-                          }}
-                        />
-                      );
-                    }
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Completed */}
-            <div>
-              <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
-                Completed (
-                {supervisorGroupedRequests[RequestStatus.Completed].length})
-              </h3>
-              {supervisorGroupedRequests[RequestStatus.Completed].length > 0 ? (
-                <div className="space-y-3">
-                  {supervisorGroupedRequests[RequestStatus.Completed].map(
-                    (request) => {
-                      const driverName = request.assignedBuggy
-                        ? getDriverFromBuggy(request.assignedBuggy)
-                        : null;
-                      return (
-                        <RequestCard
-                          key={request.id}
-                          requestNumber={request.requestNumber}
-                          guestName={request.guestName}
-                          guestType={
-                            request.raisedBy === RequestRaisedBy.VIP
-                              ? "vip"
-                              : "guest"
-                          }
-                          priority={
-                            request.priority === RequestPriority.VIP
-                              ? "high"
-                              : request.priority === RequestPriority.Critical
-                              ? "urgent"
-                              : "normal"
-                          }
-                          status={
-                            request.status === RequestStatus.Pending
-                              ? "pending"
-                              : request.status === RequestStatus.Assigned
-                              ? "assigned"
-                              : request.status === RequestStatus.EnRoute
-                              ? "en_route"
-                              : request.status === RequestStatus.Completed
-                              ? "completed"
-                              : "completed"
-                          }
-                          fromLabel={request.pickupLocation}
-                          toLabel={request.dropoffLocation}
-                          passengers={request.passengers || 1}
-                          createdAt={request.requestedAt}
-                          buggyLabel={request.assignedBuggy || undefined}
-                          driverLabel={driverName || undefined}
-                          isSelected={selectedRequest?.id === request.id}
-                          onClick={() => handleRequestClick(request)}
-                          onAssignClick={() => handleRequestClick(request)}
-                          onAbortClick={() => {
-                            // Completed requests don't have abort
-                          }}
-                        />
-                      );
-                    }
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-500 italic">
-                  No completed requests
-                </p>
               )}
+
+              {/* Assigned */}
+              {supervisorGroupedRequests[RequestStatus.Assigned].length > 0 && (
+                <div>
+                  <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                    Assigned (
+                    {supervisorGroupedRequests[RequestStatus.Assigned].length})
+                  </h3>
+                  <div className="space-y-3">
+                    {supervisorGroupedRequests[RequestStatus.Assigned].map(
+                      (request) => {
+                        const driverName = request.assignedBuggy
+                          ? getDriverFromBuggy(request.assignedBuggy)
+                          : null;
+                        return (
+                          <RequestCard
+                            key={request.id}
+                            requestNumber={request.requestNumber}
+                            guestName={request.guestName}
+                            guestType={
+                              request.raisedBy === RequestRaisedBy.VIP
+                                ? "vip"
+                                : "guest"
+                            }
+                            priority={
+                              request.priority === RequestPriority.VIP
+                                ? "high"
+                                : request.priority === RequestPriority.Critical
+                                ? "urgent"
+                                : "normal"
+                            }
+                            status={
+                              request.status === RequestStatus.Pending
+                                ? "pending"
+                                : request.status === RequestStatus.Assigned
+                                ? "assigned"
+                                : request.status === RequestStatus.EnRoute
+                                ? "en_route"
+                                : request.status === RequestStatus.Completed
+                                ? "completed"
+                                : "completed"
+                            }
+                            fromLabel={request.pickupLocation}
+                            toLabel={request.dropoffLocation}
+                            passengers={request.passengers || 1}
+                            createdAt={request.requestedAt}
+                            buggyLabel={request.assignedBuggy || undefined}
+                            driverLabel={driverName || undefined}
+                            isSelected={selectedRequest?.id === request.id}
+                            onClick={() => handleRequestClick(request)}
+                            onAssignClick={() => handleRequestClick(request)}
+                            onAbortClick={() => {
+                              // Handle abort logic
+                              handleRequestClick(request);
+                            }}
+                          />
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* En-route */}
+              {supervisorGroupedRequests[RequestStatus.EnRoute].length > 0 && (
+                <div>
+                  <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                    En-route (
+                    {supervisorGroupedRequests[RequestStatus.EnRoute].length})
+                  </h3>
+                  <div className="space-y-3">
+                    {supervisorGroupedRequests[RequestStatus.EnRoute].map(
+                      (request) => {
+                        const driverName = request.assignedBuggy
+                          ? getDriverFromBuggy(request.assignedBuggy)
+                          : null;
+                        return (
+                          <RequestCard
+                            key={request.id}
+                            requestNumber={request.requestNumber}
+                            guestName={request.guestName}
+                            guestType={
+                              request.raisedBy === RequestRaisedBy.VIP
+                                ? "vip"
+                                : "guest"
+                            }
+                            priority={
+                              request.priority === RequestPriority.VIP
+                                ? "high"
+                                : request.priority === RequestPriority.Critical
+                                ? "urgent"
+                                : "normal"
+                            }
+                            status={
+                              request.status === RequestStatus.Pending
+                                ? "pending"
+                                : request.status === RequestStatus.Assigned
+                                ? "assigned"
+                                : request.status === RequestStatus.EnRoute
+                                ? "en_route"
+                                : request.status === RequestStatus.Completed
+                                ? "completed"
+                                : "completed"
+                            }
+                            fromLabel={request.pickupLocation}
+                            toLabel={request.dropoffLocation}
+                            passengers={request.passengers || 1}
+                            createdAt={request.requestedAt}
+                            buggyLabel={request.assignedBuggy || undefined}
+                            driverLabel={driverName || undefined}
+                            isSelected={selectedRequest?.id === request.id}
+                            onClick={() => handleRequestClick(request)}
+                            onAssignClick={() => handleRequestClick(request)}
+                            onAbortClick={() => {
+                              // Handle abort logic
+                              handleRequestClick(request);
+                            }}
+                          />
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Completed */}
+              <div>
+                <h3 className="text-lg font-manrope font-bold text-[#0f3460] mb-4">
+                  Completed (
+                  {supervisorGroupedRequests[RequestStatus.Completed].length})
+                </h3>
+                {supervisorGroupedRequests[RequestStatus.Completed].length >
+                0 ? (
+                  <div className="space-y-3">
+                    {supervisorGroupedRequests[RequestStatus.Completed].map(
+                      (request) => {
+                        const driverName = request.assignedBuggy
+                          ? getDriverFromBuggy(request.assignedBuggy)
+                          : null;
+                        return (
+                          <RequestCard
+                            key={request.id}
+                            requestNumber={request.requestNumber}
+                            guestName={request.guestName}
+                            guestType={
+                              request.raisedBy === RequestRaisedBy.VIP
+                                ? "vip"
+                                : "guest"
+                            }
+                            priority={
+                              request.priority === RequestPriority.VIP
+                                ? "high"
+                                : request.priority === RequestPriority.Critical
+                                ? "urgent"
+                                : "normal"
+                            }
+                            status={
+                              request.status === RequestStatus.Pending
+                                ? "pending"
+                                : request.status === RequestStatus.Assigned
+                                ? "assigned"
+                                : request.status === RequestStatus.EnRoute
+                                ? "en_route"
+                                : request.status === RequestStatus.Completed
+                                ? "completed"
+                                : "completed"
+                            }
+                            fromLabel={request.pickupLocation}
+                            toLabel={request.dropoffLocation}
+                            passengers={request.passengers || 1}
+                            createdAt={request.requestedAt}
+                            buggyLabel={request.assignedBuggy || undefined}
+                            driverLabel={driverName || undefined}
+                            isSelected={selectedRequest?.id === request.id}
+                            onClick={() => handleRequestClick(request)}
+                            onAssignClick={() => handleRequestClick(request)}
+                            onAbortClick={() => {
+                              // Completed requests don't have abort
+                            }}
+                          />
+                        );
+                      }
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-500 italic">
+                    No completed requests
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT SIDE - Unified Request Form Panel */}
+          <div
+            className="flex-[1] border-l border-slate-200 overflow-hidden relative transition-all duration-300"
+            style={
+              isEmergencyMode
+                ? { backgroundColor: "rgba(255, 0, 0, 0.05)" }
+                : {}
+            }
+          >
+            {/* Emergency Button - Top Right */}
+            <div className="absolute top-4 right-4 z-20">
+              <button
+                onClick={handleEmergencyToggle}
+                className={`px-4 py-2 rounded-full shadow-lg transition-all duration-300 flex items-center justify-center text-sm font-semibold ${
+                  isEmergencyMode
+                    ? "bg-slate-600 text-white hover:bg-slate-700"
+                    : "bg-red-500 text-white hover:bg-red-600"
+                }`}
+                title={
+                  isEmergencyMode
+                    ? "Close Emergency Mode"
+                    : "Emergency Dispatch"
+                }
+              >
+                {isEmergencyMode ? (
+                  <>
+                    <X size={16} className="mr-1" />
+                    Close
+                  </>
+                ) : (
+                  "Emergency"
+                )}
+              </button>
+            </div>
+
+            {/* Form Panel */}
+            <div className="h-full overflow-y-auto">
+              <RequestFormPanel
+                supervisorZone={supervisorAssignedZone}
+                mode={panelMode}
+                request={selectedRequest}
+                isEmergencyMode={isEmergencyMode}
+                onEmergencyToggle={handleEmergencyToggle}
+                onSubmit={handleCreateRequestWithReset}
+                onUpdate={handleUpdateRequest}
+                onDelete={handleDeleteRequest}
+                onCancel={handleCancelEdit}
+              />
             </div>
           </div>
         </div>
 
-        {/* RIGHT SIDE - Unified Request Form Panel */}
-        <div
-          className="flex-[1] border-l border-slate-200 overflow-hidden relative transition-all duration-300"
-          style={
-            isEmergencyMode ? { backgroundColor: "rgba(255, 0, 0, 0.05)" } : {}
-          }
-        >
-          {/* Emergency Button - Top Right */}
-          <div className="absolute top-4 right-4 z-20">
-            <button
-              onClick={handleEmergencyToggle}
-              className={`px-4 py-2 rounded-full shadow-lg transition-all duration-300 flex items-center justify-center text-sm font-semibold ${
-                isEmergencyMode
-                  ? "bg-slate-600 text-white hover:bg-slate-700"
-                  : "bg-red-500 text-white hover:bg-red-600"
-              }`}
-              title={
-                isEmergencyMode ? "Close Emergency Mode" : "Emergency Dispatch"
-              }
+        {/* Toast Notification - Outside overflow container */}
+        {toast.visible && (
+          <div
+            className="fixed bottom-6 right-6 p-4 rounded-xl shadow-lg z-[9999] flex items-center gap-3 transition-all duration-300"
+            style={{
+              backgroundColor: "#1a1a2e",
+              border: "1px solid rgba(101, 214, 134, 0.3)",
+              transform: "translateX(0)",
+              opacity: 1,
+            }}
+          >
+            <CheckCircle2 size={20} style={{ color: "#65d686" }} />
+            <span
+              className="text-sm font-semibold"
+              style={{ color: "#ffffff" }}
             >
-              {isEmergencyMode ? (
-                <>
-                  <X size={16} className="mr-1" />
-                  Close
-                </>
-              ) : (
-                "Emergency"
-              )}
-            </button>
+              {toast.message}
+            </span>
           </div>
-
-          {/* Form Panel */}
-          <div className="h-full overflow-y-auto">
-            <RequestFormPanel
-              supervisorZone={supervisorAssignedZone}
-              mode={panelMode}
-              request={selectedRequest}
-              isEmergencyMode={isEmergencyMode}
-              onEmergencyToggle={handleEmergencyToggle}
-              onSubmit={handleCreateRequestWithReset}
-              onUpdate={handleUpdateRequest}
-              onDelete={handleDeleteRequest}
-              onCancel={handleCancelEdit}
-            />
-          </div>
-        </div>
-      </div>
+        )}
+      </>
     );
   }
 
@@ -3549,7 +3624,10 @@ export const Requests: React.FC = () => {
                 {/* Table */}
                 <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                   {/* Table Header */}
-                  <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter" style={{ backgroundColor: '#16213e' }}>
+                  <div
+                    className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter"
+                    style={{ backgroundColor: "#16213e" }}
+                  >
                     <div className="col-span-2">Request ID</div>
                     <div className="col-span-2">Guest/Requester</div>
                     <div className="col-span-2">Pickup</div>
@@ -3719,16 +3797,25 @@ export const Requests: React.FC = () => {
             transform transition-transform duration-300 ease-in-out z-20
             ${isPanelOpen ? "translate-x-0" : "translate-x-full"}
           `}
-          style={{ backgroundColor: '#16213e' }}
+          style={{ backgroundColor: "#16213e" }}
         >
           <div className="flex flex-col h-full">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+            <div
+              className="flex items-center justify-between p-6 border-b"
+              style={{ borderColor: "rgba(255,255,255,0.1)" }}
+            >
               <div>
-                <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
+                <h2
+                  className="text-xl font-manrope font-bold"
+                  style={{ color: "#ffffff" }}
+                >
                   {selectedRequest.requestNumber}
                 </h2>
-                <p className="text-xs font-semibold uppercase tracking-wider mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                <p
+                  className="text-xs font-semibold uppercase tracking-wider mt-1 font-inter"
+                  style={{ color: "rgba(223,230,242,0.6)" }}
+                >
                   Request Details
                 </p>
               </div>
@@ -3737,9 +3824,15 @@ export const Requests: React.FC = () => {
                   setSelectedRequest(null);
                   setIsPanelOpen(false);
                 }}
-                className="p-2 rounded-full transition-colors" style={{ color: 'rgba(223,230,242,0.6)' }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                className="p-2 rounded-full transition-colors"
+                style={{ color: "rgba(223,230,242,0.6)" }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor =
+                    "rgba(255,255,255,0.1)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = "transparent")
+                }
               >
                 <X size={20} />
               </button>
@@ -3748,13 +3841,25 @@ export const Requests: React.FC = () => {
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Request Info */}
-              <div className="rounded-2xl p-5 border" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+              <div
+                className="rounded-2xl p-5 border"
+                style={{
+                  backgroundColor: "#1a1a2e",
+                  borderColor: "rgba(255,255,255,0.1)",
+                }}
+              >
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="text-lg font-manrope font-bold" style={{ color: '#ffffff' }}>
+                    <h3
+                      className="text-lg font-manrope font-bold"
+                      style={{ color: "#ffffff" }}
+                    >
                       {selectedRequest.requestType}
                     </h3>
-                    <p className="text-sm mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <p
+                      className="text-sm mt-1 font-inter"
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    >
                       Requested {selectedRequest.requestedAt}
                     </p>
                   </div>
@@ -3811,24 +3916,51 @@ export const Requests: React.FC = () => {
               {/* Guest Information */}
               {selectedRequest.guestName !== "N/A" && (
                 <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
+                  <h3
+                    className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope"
+                    style={{ color: "#ffffff" }}
+                  >
                     Guest Information
                   </h3>
                   <div className="space-y-2">
-                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
-                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <div
+                      className="p-3 border rounded-2xl"
+                      style={{
+                        backgroundColor: "#1a1a2e",
+                        borderColor: "rgba(255,255,255,0.1)",
+                      }}
+                    >
+                      <div
+                        className="text-xs mb-1 flex items-center gap-1 font-inter"
+                        style={{ color: "rgba(223,230,242,0.6)" }}
+                      >
                         <User size={12} /> Guest Name
                       </div>
-                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
+                      <div
+                        className="text-sm font-bold font-inter"
+                        style={{ color: "#ffffff" }}
+                      >
                         {selectedRequest.guestName}
                       </div>
                     </div>
                     {selectedRequest.guestRoom && (
-                      <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
-                        <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                      <div
+                        className="p-3 border rounded-2xl"
+                        style={{
+                          backgroundColor: "#1a1a2e",
+                          borderColor: "rgba(255,255,255,0.1)",
+                        }}
+                      >
+                        <div
+                          className="text-xs mb-1 flex items-center gap-1 font-inter"
+                          style={{ color: "rgba(223,230,242,0.6)" }}
+                        >
                           <MapPin size={12} /> Room
                         </div>
-                        <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
+                        <div
+                          className="text-sm font-bold font-inter"
+                          style={{ color: "#ffffff" }}
+                        >
                           {selectedRequest.guestRoom}
                         </div>
                       </div>
@@ -3839,29 +3971,62 @@ export const Requests: React.FC = () => {
 
               {/* Route Information */}
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
+                <h3
+                  className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope"
+                  style={{ color: "#ffffff" }}
+                >
                   Route
                 </h3>
                 <div className="space-y-3">
-                  <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(61, 181, 255, 0.3)' }}>
-                    <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: '#61b5ff' }}>
+                  <div
+                    className="p-3 border rounded-2xl"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(61, 181, 255, 0.3)",
+                    }}
+                  >
+                    <div
+                      className="text-xs mb-1 flex items-center gap-1 font-inter"
+                      style={{ color: "#61b5ff" }}
+                    >
                       <MapPin size={12} /> Pickup Location
                     </div>
-                    <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
+                    <div
+                      className="text-sm font-bold font-inter"
+                      style={{ color: "#ffffff" }}
+                    >
                       {selectedRequest.pickupLocation}
                     </div>
-                    <div className="text-xs mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <div
+                      className="text-xs mt-1 font-inter"
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    >
                       Zone {selectedRequest.pickupZone}
                     </div>
                   </div>
-                  <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(101, 214, 134, 0.3)' }}>
-                    <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: '#65d686' }}>
+                  <div
+                    className="p-3 border rounded-2xl"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(101, 214, 134, 0.3)",
+                    }}
+                  >
+                    <div
+                      className="text-xs mb-1 flex items-center gap-1 font-inter"
+                      style={{ color: "#65d686" }}
+                    >
                       <MapPin size={12} /> Dropoff Location
                     </div>
-                    <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
+                    <div
+                      className="text-sm font-bold font-inter"
+                      style={{ color: "#ffffff" }}
+                    >
                       {selectedRequest.dropoffLocation}
                     </div>
-                    <div className="text-xs mt-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <div
+                      className="text-xs mt-1 font-inter"
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    >
                       Zone {selectedRequest.dropoffZone}
                     </div>
                   </div>
@@ -3870,56 +4035,119 @@ export const Requests: React.FC = () => {
 
               {/* Assignment */}
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
+                <h3
+                  className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope"
+                  style={{ color: "#ffffff" }}
+                >
                   Assignment
                 </h3>
                 <div className="space-y-2">
                   {selectedRequest.assignedDriver ? (
-                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
-                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <div
+                      className="p-3 border rounded-2xl"
+                      style={{
+                        backgroundColor: "#1a1a2e",
+                        borderColor: "rgba(255,255,255,0.1)",
+                      }}
+                    >
+                      <div
+                        className="text-xs mb-1 flex items-center gap-1 font-inter"
+                        style={{ color: "rgba(223,230,242,0.6)" }}
+                      >
                         <User size={12} /> Assigned Driver
                       </div>
-                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
+                      <div
+                        className="text-sm font-bold font-inter"
+                        style={{ color: "#ffffff" }}
+                      >
                         {selectedRequest.assignedDriver}
                       </div>
                     </div>
                   ) : (
-                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255, 221, 99, 0.3)' }}>
-                      <div className="text-xs mb-1 font-inter" style={{ color: '#ffdd63' }}>
+                    <div
+                      className="p-3 border rounded-2xl"
+                      style={{
+                        backgroundColor: "#1a1a2e",
+                        borderColor: "rgba(255, 221, 99, 0.3)",
+                      }}
+                    >
+                      <div
+                        className="text-xs mb-1 font-inter"
+                        style={{ color: "#ffdd63" }}
+                      >
                         No Driver Assigned
                       </div>
-                      <div className="text-sm font-inter" style={{ color: '#ffffff' }}>
+                      <div
+                        className="text-sm font-inter"
+                        style={{ color: "#ffffff" }}
+                      >
                         Assign a driver to this request
                       </div>
                     </div>
                   )}
                   {selectedRequest.assignedBuggy ? (
-                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
-                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <div
+                      className="p-3 border rounded-2xl"
+                      style={{
+                        backgroundColor: "#1a1a2e",
+                        borderColor: "rgba(255,255,255,0.1)",
+                      }}
+                    >
+                      <div
+                        className="text-xs mb-1 flex items-center gap-1 font-inter"
+                        style={{ color: "rgba(223,230,242,0.6)" }}
+                      >
                         <Car size={12} /> Assigned Buggy
                       </div>
-                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
+                      <div
+                        className="text-sm font-bold font-inter"
+                        style={{ color: "#ffffff" }}
+                      >
                         {selectedRequest.assignedBuggy}
                       </div>
                     </div>
                   ) : (
                     selectedRequest.assignedDriver && (
-                      <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255, 221, 99, 0.3)' }}>
-                        <div className="text-xs mb-1 font-inter" style={{ color: '#ffdd63' }}>
+                      <div
+                        className="p-3 border rounded-2xl"
+                        style={{
+                          backgroundColor: "#1a1a2e",
+                          borderColor: "rgba(255, 221, 99, 0.3)",
+                        }}
+                      >
+                        <div
+                          className="text-xs mb-1 font-inter"
+                          style={{ color: "#ffdd63" }}
+                        >
                           No Buggy Assigned
                         </div>
-                        <div className="text-sm font-inter" style={{ color: '#ffffff' }}>
+                        <div
+                          className="text-sm font-inter"
+                          style={{ color: "#ffffff" }}
+                        >
                           Assign a buggy to this request
                         </div>
                       </div>
                     )
                   )}
                   {selectedRequest.estimatedPickup && (
-                    <div className="p-3 border rounded-2xl" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(61, 181, 255, 0.3)' }}>
-                      <div className="text-xs mb-1 flex items-center gap-1 font-inter" style={{ color: '#61b5ff' }}>
+                    <div
+                      className="p-3 border rounded-2xl"
+                      style={{
+                        backgroundColor: "#1a1a2e",
+                        borderColor: "rgba(61, 181, 255, 0.3)",
+                      }}
+                    >
+                      <div
+                        className="text-xs mb-1 flex items-center gap-1 font-inter"
+                        style={{ color: "#61b5ff" }}
+                      >
                         <Clock size={12} /> Estimated Pickup
                       </div>
-                      <div className="text-sm font-bold font-inter" style={{ color: '#ffffff' }}>
+                      <div
+                        className="text-sm font-bold font-inter"
+                        style={{ color: "#ffffff" }}
+                      >
                         {selectedRequest.estimatedPickup}
                       </div>
                     </div>
@@ -3929,7 +4157,10 @@ export const Requests: React.FC = () => {
 
               {/* Timeline */}
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
+                <h3
+                  className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope"
+                  style={{ color: "#ffffff" }}
+                >
                   Timeline
                 </h3>
                 <div className="space-y-3">
@@ -3968,12 +4199,18 @@ export const Requests: React.FC = () => {
                             >
                               {event.status}
                             </span>
-                            <span className="text-xs font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                            <span
+                              className="text-xs font-inter"
+                              style={{ color: "rgba(223,230,242,0.6)" }}
+                            >
                               {event.timestamp}
                             </span>
                           </div>
                           {event.note && (
-                            <p className="text-xs font-inter" style={{ color: '#ffffff' }}>
+                            <p
+                              className="text-xs font-inter"
+                              style={{ color: "#ffffff" }}
+                            >
                               {event.note}
                             </p>
                           )}
@@ -3986,12 +4223,19 @@ export const Requests: React.FC = () => {
 
               {/* Change Assigned Buggy */}
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
+                <h3
+                  className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope"
+                  style={{ color: "#ffffff" }}
+                >
                   Change Assigned Buggy
                 </h3>
                 <select
                   className="w-full px-4 py-2 rounded-2xl border focus:outline-none focus:ring-2 focus:ring-[#efc07b] font-inter"
-                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                  style={{
+                    backgroundColor: "#1a1a2e",
+                    borderColor: "rgba(255,255,255,0.1)",
+                    color: "#ffffff",
+                  }}
                   value={selectedRequest.assignedBuggy || ""}
                   onChange={() => {
                     // Handle buggy change
@@ -4009,13 +4253,20 @@ export const Requests: React.FC = () => {
 
               {/* Add Note */}
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
+                <h3
+                  className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope"
+                  style={{ color: "#ffffff" }}
+                >
                   Add Note
                 </h3>
                 <textarea
                   placeholder="Add a note for supervisors..."
-                  className="w-full px-4 py-3 rounded-2xl border resize-none font-inter focus:outline-none focus:ring-2 focus:ring-[#efc07b]"
-                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff', placeholder: 'rgba(223,230,242,0.6)' }}
+                  className="w-full px-4 py-3 rounded-2xl border resize-none font-inter focus:outline-none focus:ring-2 focus:ring-[#efc07b] placeholder:text-white/60"
+                  style={{
+                    backgroundColor: "#1a1a2e",
+                    borderColor: "rgba(255,255,255,0.1)",
+                    color: "#ffffff",
+                  }}
                   rows={4}
                   defaultValue={selectedRequest.notes || ""}
                 />
@@ -4023,26 +4274,49 @@ export const Requests: React.FC = () => {
 
               {/* Actions */}
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope" style={{ color: '#ffffff' }}>
+                <h3
+                  className="text-sm font-bold uppercase tracking-wider mb-3 font-manrope"
+                  style={{ color: "#ffffff" }}
+                >
                   Actions
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   {selectedRequest.status === RequestStatus.Pending && (
                     <>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      <button
+                        className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2"
+                        style={{
+                          backgroundColor: "#0f3460",
+                          borderColor: "rgba(255,255,255,0.1)",
+                          color: "#ffffff",
+                        }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0d2f57")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0f3460")
+                        }
                       >
-                        <Car size={20} style={{ color: '#ffffff' }} />
+                        <Car size={20} style={{ color: "#ffffff" }} />
                         <span className="text-xs font-bold font-inter">
                           Assign Buggy
                         </span>
                       </button>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      <button
+                        className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2"
+                        style={{
+                          backgroundColor: "#0f3460",
+                          borderColor: "rgba(255,255,255,0.1)",
+                          color: "#ffffff",
+                        }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0d2f57")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0f3460")
+                        }
                       >
-                        <XCircle size={20} style={{ color: '#ffffff' }} />
+                        <XCircle size={20} style={{ color: "#ffffff" }} />
                         <span className="text-xs font-bold font-inter">
                           Cancel
                         </span>
@@ -4051,20 +4325,40 @@ export const Requests: React.FC = () => {
                   )}
                   {selectedRequest.status === RequestStatus.Assigned && (
                     <>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      <button
+                        className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2"
+                        style={{
+                          backgroundColor: "#0f3460",
+                          borderColor: "rgba(255,255,255,0.1)",
+                          color: "#ffffff",
+                        }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0d2f57")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0f3460")
+                        }
                       >
-                        <Edit size={20} style={{ color: '#ffffff' }} />
+                        <Edit size={20} style={{ color: "#ffffff" }} />
                         <span className="text-xs font-bold font-inter">
                           Reassign
                         </span>
                       </button>
-                      <button className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                      <button
+                        className="flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2"
+                        style={{
+                          backgroundColor: "#0f3460",
+                          borderColor: "rgba(255,255,255,0.1)",
+                          color: "#ffffff",
+                        }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0d2f57")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.backgroundColor = "#0f3460")
+                        }
                       >
-                        <CheckCircle2 size={20} style={{ color: '#ffffff' }} />
+                        <CheckCircle2 size={20} style={{ color: "#ffffff" }} />
                         <span className="text-xs font-bold font-inter">
                           Mark Complete
                         </span>
@@ -4072,11 +4366,21 @@ export const Requests: React.FC = () => {
                     </>
                   )}
                   {selectedRequest.status === RequestStatus.EnRoute && (
-                    <button className="w-full flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    <button
+                      className="w-full flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2"
+                      style={{
+                        backgroundColor: "#0f3460",
+                        borderColor: "rgba(255,255,255,0.1)",
+                        color: "#ffffff",
+                      }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0d2f57")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0f3460")
+                      }
                     >
-                      <CheckCircle2 size={20} style={{ color: '#ffffff' }} />
+                      <CheckCircle2 size={20} style={{ color: "#ffffff" }} />
                       <span className="text-xs font-bold font-inter">
                         Mark Complete
                       </span>
@@ -4094,14 +4398,14 @@ export const Requests: React.FC = () => {
         <div
           className="fixed bottom-6 right-6 p-4 rounded-xl shadow-lg z-50 flex items-center gap-3 transition-all duration-300"
           style={{
-            backgroundColor: '#1a1a2e',
-            border: '1px solid rgba(101, 214, 134, 0.3)',
-            transform: toast.visible ? 'translateX(0)' : 'translateX(120%)',
+            backgroundColor: "#1a1a2e",
+            border: "1px solid rgba(101, 214, 134, 0.3)",
+            transform: toast.visible ? "translateX(0)" : "translateX(120%)",
             opacity: toast.visible ? 1 : 0,
           }}
         >
-          <CheckCircle2 size={20} style={{ color: '#65d686' }} />
-          <span className="text-sm font-semibold" style={{ color: '#ffffff' }}>
+          <CheckCircle2 size={20} style={{ color: "#65d686" }} />
+          <span className="text-sm font-semibold" style={{ color: "#ffffff" }}>
             {toast.message}
           </span>
         </div>

@@ -5,7 +5,6 @@ import {
   Battery,
   MapPin,
   User,
-  MoreVertical,
   CheckSquare,
   Square,
   X,
@@ -25,12 +24,10 @@ import {
   Plus,
   Clock,
   CheckCircle,
-  FileText,
 } from "lucide-react";
-import { ZoneId, BuggyStatus, Driver } from "../types";
+import { ZoneId, BuggyStatus } from "../types";
 import { useRole } from "../contexts/RoleContext";
-import { ZONE_NAMES, ZONE_STOPS, getZoneDisplayName } from "../utils/zoneConstants";
-import { ALL_DRIVERS } from "../data/users";
+import { ZONE_STOPS, getZoneDisplayName } from "../utils/zoneConstants";
 
 // --- TYPES & MOCK DATA ---
 
@@ -67,7 +64,7 @@ const getDriverAvatar = (driverName: string | null): string | undefined => {
   if (!driverName) return undefined;
   // Map of common driver names to avatar URLs
   const driverAvatars: Record<string, string> = {
-    "John D.": "https://i.pravatar.cc/150?img=1",
+    "John Martinez": "https://i.pravatar.cc/150?img=1",
     "Sarah M.": "https://i.pravatar.cc/150?img=2",
     "Mike T.": "https://i.pravatar.cc/150?img=3",
     "Alex R.": "https://i.pravatar.cc/150?img=7",
@@ -88,7 +85,7 @@ const MOCK_BUGGIES: Buggy[] = [
     status: BuggyStatus.Active,
     battery: 85,
     location: "Grand Lobby",
-    driver: "John D.",
+    driver: "John Martinez",
     lastUpdated: "1 min ago",
     year: 2023,
     lastServiced: "2024-01-15",
@@ -100,7 +97,7 @@ const MOCK_BUGGIES: Buggy[] = [
       passengers: 2,
       notes: "VIP guest - priority handling",
     },
-    driverAvatar: getDriverAvatar("John D."),
+    driverAvatar: getDriverAvatar("John Martinez"),
   },
   {
     id: "A2",
@@ -1544,29 +1541,28 @@ export const Buggies: React.FC = () => {
     pickupTime: "",
     notes: "",
   });
-  const [tasksAssigned, setTasksAssigned] = useState<Array<{
-    id: string;
-    from: string;
-    to: string;
-    pickupTime: string;
-    selectedBuggies: string[];
-    assignedDrivers: string[];
-    status: "Pending";
-    notes?: string;
-    createdAt: string;
-  }>>([]);
+  const [tasksAssigned, setTasksAssigned] = useState<
+    Array<{
+      id: string;
+      from: string;
+      to: string;
+      pickupTime: string;
+      selectedBuggies: string[];
+      assignedDrivers: string[];
+      status: "Pending";
+      notes?: string;
+      createdAt: string;
+    }>
+  >([]);
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({
     message: "",
     visible: false,
   });
   const [fromDropdownOpen, setFromDropdownOpen] = useState(false);
   const [toDropdownOpen, setToDropdownOpen] = useState(false);
-  const [driverDropdownOpen, setDriverDropdownOpen] = useState(false);
   const zoneDropdownRef = useRef<HTMLDivElement>(null);
   const fromDropdownRef = useRef<HTMLDivElement>(null);
   const toDropdownRef = useRef<HTMLDivElement>(null);
-  
-  const MOCK_DRIVERS: Driver[] = ALL_DRIVERS as Driver[];
 
   // Get all locations (zones + stops) for dropdowns
   const allLocations = useMemo(() => {
@@ -1747,7 +1743,7 @@ export const Buggies: React.FC = () => {
       {/* MAIN CONTENT AREA */}
       <div
         className={`flex-1 flex flex-col gap-6 p-6 overflow-hidden transition-all duration-300 ${
-          (isPanelOpen || isAssignTaskOpen) ? "mr-[400px]" : ""
+          isPanelOpen || isAssignTaskOpen ? "mr-[400px]" : ""
         }`}
       >
         {/* 1. SEARCH BAR */}
@@ -1956,7 +1952,10 @@ export const Buggies: React.FC = () => {
                     {/* Buggy Rows */}
                     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                       {/* Table Header */}
-                      <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter" style={{ backgroundColor: '#16213e' }}>
+                      <div
+                        className="grid grid-cols-12 gap-4 px-4 py-3 text-xs font-semibold text-white uppercase tracking-wider font-inter"
+                        style={{ backgroundColor: "#16213e" }}
+                      >
                         <div className="col-span-1"></div>
                         <div className="col-span-2">Buggy</div>
                         <div className="col-span-1">Battery</div>
@@ -1965,7 +1964,7 @@ export const Buggies: React.FC = () => {
                         <div className="col-span-1">Zone</div>
                         <div className="col-span-2">Last Updated</div>
                       </div>
-                      {buggies.map((buggy, idx) => {
+                      {buggies.map((buggy) => {
                         const isSelected = selectedIds.includes(buggy.id);
                         const statusColor = getStatusColor(buggy.status);
 
@@ -2092,19 +2091,36 @@ export const Buggies: React.FC = () => {
           {/* Tasks Assigned Table */}
           {tasksAssigned.length > 0 && (
             <div className="mt-8">
-              <h3 className="text-lg font-manrope font-bold mb-4" style={{ color: '#0f3460' }}>
+              <h3
+                className="text-lg font-manrope font-bold mb-4"
+                style={{ color: "#0f3460" }}
+              >
                 Tasks Assigned
               </h3>
               <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
                 <table className="w-full text-left">
-                  <thead style={{ backgroundColor: '#16213e', color: '#ffffff' }}>
+                  <thead
+                    style={{ backgroundColor: "#16213e", color: "#ffffff" }}
+                  >
                     <tr>
-                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">From → To</th>
-                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Pickup Time</th>
-                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Buggies</th>
-                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Drivers</th>
-                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Status</th>
-                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Created</th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">
+                        From → To
+                      </th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">
+                        Pickup Time
+                      </th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">
+                        Buggies
+                      </th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">
+                        Drivers
+                      </th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">
+                        Created
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2115,15 +2131,21 @@ export const Buggies: React.FC = () => {
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-slate-800">{task.from}</span>
+                            <span className="text-sm font-medium text-slate-800">
+                              {task.from}
+                            </span>
                             <ArrowRight size={14} className="text-slate-400" />
-                            <span className="text-sm font-medium text-slate-800">{task.to}</span>
+                            <span className="text-sm font-medium text-slate-800">
+                              {task.to}
+                            </span>
                           </div>
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <Clock size={14} className="text-slate-400" />
-                            <span className="text-sm text-slate-700">{task.pickupTime}</span>
+                            <span className="text-sm text-slate-700">
+                              {task.pickupTime}
+                            </span>
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -2132,7 +2154,10 @@ export const Buggies: React.FC = () => {
                               <span
                                 key={buggyId}
                                 className="px-2 py-1 rounded-md text-xs font-semibold"
-                                style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
+                                style={{
+                                  backgroundColor: "#0f3460",
+                                  color: "#ffffff",
+                                }}
                               >
                                 {buggyId}
                               </span>
@@ -2152,7 +2177,9 @@ export const Buggies: React.FC = () => {
                               ))}
                             </div>
                           ) : (
-                            <span className="text-xs text-slate-400 italic">No driver assigned</span>
+                            <span className="text-xs text-slate-400 italic">
+                              No driver assigned
+                            </span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -2167,7 +2194,9 @@ export const Buggies: React.FC = () => {
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="text-xs text-slate-500">{task.createdAt}</span>
+                          <span className="text-xs text-slate-500">
+                            {task.createdAt}
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -2187,16 +2216,25 @@ export const Buggies: React.FC = () => {
           transform transition-transform duration-300 ease-in-out z-20
           ${isPanelOpen ? "translate-x-0" : "translate-x-full"}
         `}
-        style={{ backgroundColor: '#16213e' }}
+        style={{ backgroundColor: "#16213e" }}
       >
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+          <div
+            className="flex items-center justify-between p-6 border-b"
+            style={{ borderColor: "rgba(255,255,255,0.1)" }}
+          >
             <div>
-              <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
+              <h2
+                className="text-xl font-manrope font-bold"
+                style={{ color: "#ffffff" }}
+              >
                 {selectedIds.length > 1 ? "Bulk Actions" : selectedBuggy?.id}
               </h2>
-              <p className="text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
+              <p
+                className="text-xs font-semibold uppercase tracking-wider mt-1"
+                style={{ color: "rgba(223,230,242,0.6)" }}
+              >
                 {selectedIds.length > 1
                   ? `${selectedIds.length} Selected`
                   : "Buggy Details"}
@@ -2207,9 +2245,15 @@ export const Buggies: React.FC = () => {
                 setSelectedIds([]);
                 setIsPanelOpen(false);
               }}
-              className="p-2 rounded-full transition-colors" style={{ color: 'rgba(223,230,242,0.6)' }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+              className="p-2 rounded-full transition-colors"
+              style={{ color: "rgba(223,230,242,0.6)" }}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.backgroundColor =
+                  "rgba(255,255,255,0.1)")
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.backgroundColor = "transparent")
+              }
             >
               <X size={20} />
             </button>
@@ -2221,9 +2265,18 @@ export const Buggies: React.FC = () => {
             {selectedIds.length === 1 && selectedBuggy && (
               <div className="space-y-8">
                 {/* Status Card */}
-                <div className="rounded-2xl p-5 border" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+                <div
+                  className="rounded-2xl p-5 border"
+                  style={{
+                    backgroundColor: "#1a1a2e",
+                    borderColor: "rgba(255,255,255,0.1)",
+                  }}
+                >
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-sm font-semibold" style={{ color: '#ffffff' }}>
+                    <span
+                      className="text-sm font-semibold"
+                      style={{ color: "#ffffff" }}
+                    >
                       Current Status
                     </span>
                     <span
@@ -2231,7 +2284,9 @@ export const Buggies: React.FC = () => {
                       style={{
                         color: getStatusColor(selectedBuggy.status),
                         borderColor: getStatusColor(selectedBuggy.status),
-                        backgroundColor: `${getStatusColor(selectedBuggy.status)}20`,
+                        backgroundColor: `${getStatusColor(
+                          selectedBuggy.status
+                        )}20`,
                       }}
                     >
                       {selectedBuggy.status}
@@ -2239,18 +2294,30 @@ export const Buggies: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                      <div
+                        className="text-xs mb-1 flex items-center gap-1"
+                        style={{ color: "rgba(223,230,242,0.6)" }}
+                      >
                         <Battery size={12} /> Battery
                       </div>
-                      <div className="text-xl font-bold" style={{ color: '#ffffff' }}>
+                      <div
+                        className="text-xl font-bold"
+                        style={{ color: "#ffffff" }}
+                      >
                         {selectedBuggy.battery}%
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs mb-1 flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                      <div
+                        className="text-xs mb-1 flex items-center gap-1"
+                        style={{ color: "rgba(223,230,242,0.6)" }}
+                      >
                         <Zap size={12} /> Est. Range
                       </div>
-                      <div className="text-xl font-bold" style={{ color: '#ffffff' }}>
+                      <div
+                        className="text-xl font-bold"
+                        style={{ color: "#ffffff" }}
+                      >
                         12 km
                       </div>
                     </div>
@@ -2259,60 +2326,127 @@ export const Buggies: React.FC = () => {
 
                 {/* Driver Info */}
                 <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wider mb-3" style={{ color: '#ffffff' }}>
+                  <h3
+                    className="text-sm font-bold uppercase tracking-wider mb-3"
+                    style={{ color: "#ffffff" }}
+                  >
                     Assigned Driver
                   </h3>
-                  <div className="flex items-center gap-3 p-3 border rounded-xl transition-colors cursor-pointer" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1f2a44'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  <div
+                    className="flex items-center gap-3 p-3 border rounded-xl transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#1f2a44")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#1a1a2e")
+                    }
                   >
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: '#0f3460' }}>
-                      <User size={20} style={{ color: '#ffffff' }} />
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center"
+                      style={{ backgroundColor: "#0f3460" }}
+                    >
+                      <User size={20} style={{ color: "#ffffff" }} />
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-bold" style={{ color: '#ffffff' }}>
+                      <p
+                        className="text-sm font-bold"
+                        style={{ color: "#ffffff" }}
+                      >
                         {selectedBuggy.driver || "No Driver"}
                       </p>
-                      <p className="text-xs" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                      <p
+                        className="text-xs"
+                        style={{ color: "rgba(223,230,242,0.6)" }}
+                      >
                         {selectedBuggy.driver ? "On Duty" : "Assign a driver"}
                       </p>
                     </div>
-                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                    <ChevronRight
+                      size={16}
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    />
                   </div>
                 </div>
 
                 {/* Quick Actions Grid */}
                 <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wider mb-3" style={{ color: '#ffffff' }}>
+                  <h3
+                    className="text-sm font-bold uppercase tracking-wider mb-3"
+                    style={{ color: "#ffffff" }}
+                  >
                     Actions
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    <button
+                      className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2"
+                      style={{
+                        backgroundColor: "#0f3460",
+                        borderColor: "rgba(255,255,255,0.1)",
+                        color: "#ffffff",
+                      }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0d2f57")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0f3460")
+                      }
                     >
-                      <MoveRight size={20} style={{ color: '#ffffff' }} />
+                      <MoveRight size={20} style={{ color: "#ffffff" }} />
                       <span className="text-xs font-bold">Reassign Zone</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    <button
+                      className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2"
+                      style={{
+                        backgroundColor: "#0f3460",
+                        borderColor: "rgba(255,255,255,0.1)",
+                        color: "#ffffff",
+                      }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0d2f57")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0f3460")
+                      }
                     >
-                      <Zap size={20} style={{ color: '#ffffff' }} />
+                      <Zap size={20} style={{ color: "#ffffff" }} />
                       <span className="text-xs font-bold">Send to Charge</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    <button
+                      className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2"
+                      style={{
+                        backgroundColor: "#0f3460",
+                        borderColor: "rgba(255,255,255,0.1)",
+                        color: "#ffffff",
+                      }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0d2f57")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0f3460")
+                      }
                     >
-                      <Wrench size={20} style={{ color: '#ffffff' }} />
+                      <Wrench size={20} style={{ color: "#ffffff" }} />
                       <span className="text-xs font-bold">Maintenance</span>
                     </button>
-                    <button className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2" style={{ backgroundColor: '#0f3460', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    <button
+                      className="flex flex-col items-center justify-center p-4 rounded-xl border transition-all gap-2"
+                      style={{
+                        backgroundColor: "#0f3460",
+                        borderColor: "rgba(255,255,255,0.1)",
+                        color: "#ffffff",
+                      }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0d2f57")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.backgroundColor = "#0f3460")
+                      }
                     >
-                      <History size={20} style={{ color: '#ffffff' }} />
+                      <History size={20} style={{ color: "#ffffff" }} />
                       <span className="text-xs font-bold">View History</span>
                     </button>
                   </div>
@@ -2323,66 +2457,146 @@ export const Buggies: React.FC = () => {
             {/* B. BULK ACTIONS STATE */}
             {selectedIds.length > 1 && (
               <div className="space-y-6">
-                <div className="p-4 rounded-xl text-sm font-medium flex items-center gap-3" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(61, 181, 255, 0.3)', border: '1px solid rgba(61, 181, 255, 0.3)', color: '#61b5ff' }}>
+                <div
+                  className="p-4 rounded-xl text-sm font-medium flex items-center gap-3"
+                  style={{
+                    backgroundColor: "#1a1a2e",
+                    borderColor: "rgba(61, 181, 255, 0.3)",
+                    border: "1px solid rgba(61, 181, 255, 0.3)",
+                    color: "#61b5ff",
+                  }}
+                >
                   <CheckCircle2 size={18} />
                   You have selected {selectedIds.length} buggies.
                 </div>
 
                 <div className="space-y-2">
-                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  <button
+                    className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      color: "#ffffff",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#0f3460")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#1a1a2e")
+                    }
                   >
                     <span className="flex items-center gap-3 font-semibold">
                       <MoveRight size={18} /> Move to Zone...
                     </span>
-                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                    <ChevronRight
+                      size={16}
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    />
                   </button>
-                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  <button
+                    className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      color: "#ffffff",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#0f3460")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#1a1a2e")
+                    }
                   >
                     <span className="flex items-center gap-3 font-semibold">
                       <User size={18} /> Assign Driver...
                     </span>
-                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                    <ChevronRight
+                      size={16}
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    />
                   </button>
-                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  <button
+                    className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      color: "#ffffff",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#0f3460")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#1a1a2e")
+                    }
                   >
                     <span className="flex items-center gap-3 font-semibold">
                       <Zap size={18} /> Send All to Charging
                     </span>
-                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                    <ChevronRight
+                      size={16}
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    />
                   </button>
-                  <button className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  <button
+                    className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      color: "#ffffff",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#0f3460")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#1a1a2e")
+                    }
                   >
                     <span className="flex items-center gap-3 font-semibold">
                       <AlertTriangle size={18} /> Clear Alerts
                     </span>
-                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                    <ChevronRight
+                      size={16}
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    />
                   </button>
-                  <button 
+                  <button
                     onClick={() => setIsAssignTaskOpen(true)}
-                    className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" 
-                    style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                    className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group"
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      color: "#ffffff",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#0f3460")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#1a1a2e")
+                    }
                   >
                     <span className="flex items-center gap-3 font-semibold">
                       <Plus size={18} /> Assign Task...
                     </span>
-                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                    <ChevronRight
+                      size={16}
+                      style={{ color: "rgba(223,230,242,0.6)" }}
+                    />
                   </button>
                 </div>
 
-                <div className="pt-6 border-t" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
-                  <button className="w-full py-3 font-bold rounded-xl transition-colors flex items-center justify-center gap-2" style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2f57'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                <div
+                  className="pt-6 border-t"
+                  style={{ borderColor: "rgba(255,255,255,0.1)" }}
+                >
+                  <button
+                    className="w-full py-3 font-bold rounded-xl transition-colors flex items-center justify-center gap-2"
+                    style={{ backgroundColor: "#0f3460", color: "#ffffff" }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#0d2f57")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "#0f3460")
+                    }
                   >
                     <Trash2 size={18} /> Decommission Fleet
                   </button>
@@ -2390,7 +2604,6 @@ export const Buggies: React.FC = () => {
               </div>
             )}
           </div>
-
         </div>
       </div>
 
@@ -2403,16 +2616,25 @@ export const Buggies: React.FC = () => {
             transform transition-transform duration-300 ease-in-out z-30
             translate-x-0
           `}
-          style={{ backgroundColor: '#16213e' }}
+          style={{ backgroundColor: "#16213e" }}
         >
           <div className="flex flex-col h-full">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+            <div
+              className="flex items-center justify-between p-6 border-b"
+              style={{ borderColor: "rgba(255,255,255,0.1)" }}
+            >
               <div>
-                <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
+                <h2
+                  className="text-xl font-manrope font-bold"
+                  style={{ color: "#ffffff" }}
+                >
                   Assign Task
                 </h2>
-                <p className="text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                <p
+                  className="text-xs font-semibold uppercase tracking-wider mt-1"
+                  style={{ color: "rgba(223,230,242,0.6)" }}
+                >
                   {selectedIds.length} Buggies Selected
                 </p>
               </div>
@@ -2426,10 +2648,15 @@ export const Buggies: React.FC = () => {
                     notes: "",
                   });
                 }}
-                className="p-2 rounded-full transition-colors" 
-                style={{ color: 'rgba(223,230,242,0.6)' }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                className="p-2 rounded-full transition-colors"
+                style={{ color: "rgba(223,230,242,0.6)" }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor =
+                    "rgba(255,255,255,0.1)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = "transparent")
+                }
               >
                 <X size={20} />
               </button>
@@ -2439,29 +2666,49 @@ export const Buggies: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* From */}
               <div>
-                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                <label
+                  className="block text-sm font-semibold mb-2"
+                  style={{ color: "rgba(223,230,242,0.6)" }}
+                >
                   From
                 </label>
                 <div className="relative" ref={fromDropdownRef}>
                   <button
                     onClick={() => setFromDropdownOpen(!fromDropdownOpen)}
                     className="w-full p-3 rounded-xl border text-left flex items-center justify-between"
-                    style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: assignTaskForm.from ? '#ffffff' : 'rgba(223,230,242,0.6)' }}
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      color: assignTaskForm.from
+                        ? "#ffffff"
+                        : "rgba(223,230,242,0.6)",
+                    }}
                   >
                     <span>{assignTaskForm.from || "Select Location"}</span>
                     <ChevronDown size={16} />
                   </button>
                   {fromDropdownOpen && (
-                    <div className="absolute z-10 w-full mt-2 rounded-xl border overflow-hidden shadow-lg" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', maxHeight: '200px', overflowY: 'auto' }}>
+                    <div
+                      className="absolute z-10 w-full mt-2 rounded-xl border overflow-hidden shadow-lg"
+                      style={{
+                        backgroundColor: "#1a1a2e",
+                        borderColor: "rgba(255,255,255,0.1)",
+                        maxHeight: "200px",
+                        overflowY: "auto",
+                      }}
+                    >
                       {allLocations.map((location) => (
                         <button
                           key={location.value}
                           onClick={() => {
-                            setAssignTaskForm({ ...assignTaskForm, from: location.label });
+                            setAssignTaskForm({
+                              ...assignTaskForm,
+                              from: location.label,
+                            });
                             setFromDropdownOpen(false);
                           }}
                           className="w-full p-3 text-left hover:bg-[#0f3460] transition-colors"
-                          style={{ color: '#ffffff' }}
+                          style={{ color: "#ffffff" }}
                         >
                           {location.label}
                         </button>
@@ -2473,29 +2720,49 @@ export const Buggies: React.FC = () => {
 
               {/* To */}
               <div>
-                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                <label
+                  className="block text-sm font-semibold mb-2"
+                  style={{ color: "rgba(223,230,242,0.6)" }}
+                >
                   To
                 </label>
                 <div className="relative" ref={toDropdownRef}>
                   <button
                     onClick={() => setToDropdownOpen(!toDropdownOpen)}
                     className="w-full p-3 rounded-xl border text-left flex items-center justify-between"
-                    style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: assignTaskForm.to ? '#ffffff' : 'rgba(223,230,242,0.6)' }}
+                    style={{
+                      backgroundColor: "#1a1a2e",
+                      borderColor: "rgba(255,255,255,0.1)",
+                      color: assignTaskForm.to
+                        ? "#ffffff"
+                        : "rgba(223,230,242,0.6)",
+                    }}
                   >
                     <span>{assignTaskForm.to || "Select Location"}</span>
                     <ChevronDown size={16} />
                   </button>
                   {toDropdownOpen && (
-                    <div className="absolute z-10 w-full mt-2 rounded-xl border overflow-hidden shadow-lg" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', maxHeight: '200px', overflowY: 'auto' }}>
+                    <div
+                      className="absolute z-10 w-full mt-2 rounded-xl border overflow-hidden shadow-lg"
+                      style={{
+                        backgroundColor: "#1a1a2e",
+                        borderColor: "rgba(255,255,255,0.1)",
+                        maxHeight: "200px",
+                        overflowY: "auto",
+                      }}
+                    >
                       {allLocations.map((location) => (
                         <button
                           key={location.value}
                           onClick={() => {
-                            setAssignTaskForm({ ...assignTaskForm, to: location.label });
+                            setAssignTaskForm({
+                              ...assignTaskForm,
+                              to: location.label,
+                            });
                             setToDropdownOpen(false);
                           }}
                           className="w-full p-3 text-left hover:bg-[#0f3460] transition-colors"
-                          style={{ color: '#ffffff' }}
+                          style={{ color: "#ffffff" }}
                         >
                           {location.label}
                         </button>
@@ -2507,29 +2774,53 @@ export const Buggies: React.FC = () => {
 
               {/* Pickup Time */}
               <div>
-                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                <label
+                  className="block text-sm font-semibold mb-2"
+                  style={{ color: "rgba(223,230,242,0.6)" }}
+                >
                   Pickup Time
                 </label>
                 <input
                   type="time"
                   value={assignTaskForm.pickupTime}
-                  onChange={(e) => setAssignTaskForm({ ...assignTaskForm, pickupTime: e.target.value })}
+                  onChange={(e) =>
+                    setAssignTaskForm({
+                      ...assignTaskForm,
+                      pickupTime: e.target.value,
+                    })
+                  }
                   className="w-full p-3 rounded-xl border"
-                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                  style={{
+                    backgroundColor: "#1a1a2e",
+                    borderColor: "rgba(255,255,255,0.1)",
+                    color: "#ffffff",
+                  }}
                 />
               </div>
 
               {/* Notes */}
               <div>
-                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                <label
+                  className="block text-sm font-semibold mb-2"
+                  style={{ color: "rgba(223,230,242,0.6)" }}
+                >
                   Notes (Optional)
                 </label>
                 <textarea
                   value={assignTaskForm.notes}
-                  onChange={(e) => setAssignTaskForm({ ...assignTaskForm, notes: e.target.value })}
+                  onChange={(e) =>
+                    setAssignTaskForm({
+                      ...assignTaskForm,
+                      notes: e.target.value,
+                    })
+                  }
                   rows={4}
                   className="w-full p-3 rounded-xl border resize-none"
-                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                  style={{
+                    backgroundColor: "#1a1a2e",
+                    borderColor: "rgba(255,255,255,0.1)",
+                    color: "#ffffff",
+                  }}
                   placeholder="Add any additional notes..."
                 />
               </div>
@@ -2537,10 +2828,14 @@ export const Buggies: React.FC = () => {
               {/* Create Request Button */}
               <button
                 onClick={() => {
-                  if (!assignTaskForm.from || !assignTaskForm.to || !assignTaskForm.pickupTime) {
+                  if (
+                    !assignTaskForm.from ||
+                    !assignTaskForm.to ||
+                    !assignTaskForm.pickupTime
+                  ) {
                     return;
                   }
-                  
+
                   // Create new task
                   const newTask = {
                     id: `TASK-${Date.now()}`,
@@ -2555,7 +2850,7 @@ export const Buggies: React.FC = () => {
                   };
 
                   setTasksAssigned([...tasksAssigned, newTask]);
-                  
+
                   // Clear form
                   setAssignTaskForm({
                     from: "",
@@ -2565,7 +2860,10 @@ export const Buggies: React.FC = () => {
                   });
 
                   // Show toast
-                  setToast({ message: "Tasks Assigned – your request has been sent.", visible: true });
+                  setToast({
+                    message: "Tasks Assigned – your request has been sent.",
+                    visible: true,
+                  });
                   setTimeout(() => {
                     setToast({ message: "", visible: false });
                   }, 3000);
@@ -2573,22 +2871,49 @@ export const Buggies: React.FC = () => {
                   // Close drawer
                   setIsAssignTaskOpen(false);
                 }}
-                disabled={!assignTaskForm.from || !assignTaskForm.to || !assignTaskForm.pickupTime}
+                disabled={
+                  !assignTaskForm.from ||
+                  !assignTaskForm.to ||
+                  !assignTaskForm.pickupTime
+                }
                 className="w-full py-3 font-bold rounded-xl transition-colors flex items-center justify-center gap-2"
-                style={{ 
-                  backgroundColor: assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime ? '#0f3460' : '#1a1a2e',
-                  color: '#ffffff',
-                  cursor: assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime ? 'pointer' : 'not-allowed',
-                  opacity: assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime ? 1 : 0.5
+                style={{
+                  backgroundColor:
+                    assignTaskForm.from &&
+                    assignTaskForm.to &&
+                    assignTaskForm.pickupTime
+                      ? "#0f3460"
+                      : "#1a1a2e",
+                  color: "#ffffff",
+                  cursor:
+                    assignTaskForm.from &&
+                    assignTaskForm.to &&
+                    assignTaskForm.pickupTime
+                      ? "pointer"
+                      : "not-allowed",
+                  opacity:
+                    assignTaskForm.from &&
+                    assignTaskForm.to &&
+                    assignTaskForm.pickupTime
+                      ? 1
+                      : 0.5,
                 }}
                 onMouseEnter={(e) => {
-                  if (assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime) {
-                    e.currentTarget.style.backgroundColor = '#0d2f57';
+                  if (
+                    assignTaskForm.from &&
+                    assignTaskForm.to &&
+                    assignTaskForm.pickupTime
+                  ) {
+                    e.currentTarget.style.backgroundColor = "#0d2f57";
                   }
                 }}
                 onMouseLeave={(e) => {
-                  if (assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime) {
-                    e.currentTarget.style.backgroundColor = '#0f3460';
+                  if (
+                    assignTaskForm.from &&
+                    assignTaskForm.to &&
+                    assignTaskForm.pickupTime
+                  ) {
+                    e.currentTarget.style.backgroundColor = "#0f3460";
                   }
                 }}
               >
@@ -2604,13 +2929,16 @@ export const Buggies: React.FC = () => {
       {toast.visible && (
         <div
           className="fixed bottom-6 right-6 p-4 rounded-xl shadow-lg z-50 flex items-center gap-3 animate-in slide-in-from-bottom-4"
-          style={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(101, 214, 134, 0.3)', color: '#65d686' }}
+          style={{
+            backgroundColor: "#1a1a2e",
+            border: "1px solid rgba(101, 214, 134, 0.3)",
+            color: "#65d686",
+          }}
         >
           <CheckCircle size={20} />
           <span className="font-semibold">{toast.message}</span>
         </div>
       )}
-
     </div>
   );
 };
