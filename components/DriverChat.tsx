@@ -89,7 +89,7 @@ const INITIAL_CONVERSATIONS: Record<string, Message[]> = {
     {
       id: "1",
       sender: "contact",
-      message: "Buggy A12 maintenance scheduled for tomorrow.",
+      message: "Buggy B8 maintenance scheduled for tomorrow.",
       timestamp: "Yesterday",
       senderName: "Maintenance Team",
     },

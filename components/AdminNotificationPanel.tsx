@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   X,
   User,
@@ -182,8 +182,6 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
   onMarkAllAsRead,
   onNotificationClick,
 }) => {
-  const [activeFilter, setActiveFilter] = useState<AdminNotificationCategory>("all");
-
   // Filter and enrich notifications
   const adminNotifications = useMemo(() => {
     return notifications.map((n) => ({
@@ -194,23 +192,15 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
     })) as AdminNotification[];
   }, [notifications]);
 
-  // Filter by category
-  const filteredNotifications = useMemo(() => {
-    if (activeFilter === "all") {
-      return adminNotifications;
-    }
-    return adminNotifications.filter((n) => n.category === activeFilter);
-  }, [adminNotifications, activeFilter]);
-
   // Sort: unread first, then by timestamp (newest first)
   const sortedNotifications = useMemo(() => {
-    return [...filteredNotifications].sort((a, b) => {
+    return [...adminNotifications].sort((a, b) => {
       if (a.isRead !== b.isRead) {
         return a.isRead ? 1 : -1;
       }
       return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
     });
-  }, [filteredNotifications]);
+  }, [adminNotifications]);
 
   const unreadCount = useMemo(() => {
     return sortedNotifications.filter((n) => !n.isRead).length;
@@ -221,14 +211,6 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
     onNotificationClick(notification);
   };
 
-  const filterOptions: { value: AdminNotificationCategory; label: string; icon: React.ReactNode }[] = [
-    { value: "all", label: "All", icon: <Filter size={16} /> },
-    { value: "user", label: "User Events", icon: <User size={16} /> },
-    { value: "system", label: "System Events", icon: <Settings size={16} /> },
-    { value: "security", label: "Security", icon: <Shield size={16} /> },
-    { value: "chat", label: "Chat", icon: <MessageCircle size={16} /> },
-  ];
-
   return (
     <>
       {/* Backdrop */}
@@ -238,43 +220,23 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
       />
 
       {/* Panel */}
-      <div className="fixed top-16 right-0 h-[calc(100vh-4rem)] w-[420px] bg-white shadow-2xl border-l border-slate-200 z-50 transform transition-transform duration-300 ease-in-out overflow-hidden">
+      <div className="fixed top-16 right-0 h-[calc(100vh-4rem)] w-[420px] shadow-2xl z-50 transform transition-transform duration-300 ease-in-out overflow-hidden" style={{ backgroundColor: '#16213e', borderLeft: '1px solid rgba(255,255,255,0.1)' }}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex flex-col border-b border-slate-200 bg-white">
+          <div className="flex flex-col" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
             <div className="flex items-center justify-between p-6">
-              <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+              <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
                 Admin Notifications
               </h2>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700 transition-colors"
+                className="p-2 rounded-full transition-colors"
+                style={{ color: 'rgba(223,230,242,0.6)' }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
               >
                 <X size={20} />
               </button>
-            </div>
-
-            {/* Filters */}
-            <div className="px-6 pb-4">
-              <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
-                {filterOptions.map((filter) => {
-                  const isActive = activeFilter === filter.value;
-                  return (
-                    <button
-                      key={filter.value}
-                      onClick={() => setActiveFilter(filter.value)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                        isActive
-                          ? "bg-[#0f3460] text-white"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      {filter.icon}
-                      {filter.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             {/* Mark All as Read */}
@@ -282,7 +244,10 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
               <div className="px-6 pb-4">
                 <button
                   onClick={onMarkAllAsRead}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#0f3460] hover:bg-slate-100 transition-colors"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                  style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2a4d'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
                 >
                   <CheckCircle size={14} />
                   Mark all as read ({unreadCount})
@@ -292,17 +257,15 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-3">
+          <div className="flex-1 overflow-y-auto p-6 space-y-3" style={{ backgroundColor: '#16213e' }}>
             {sortedNotifications.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-                <CheckCircle size={48} className="mb-4 opacity-50" />
-                <p className="text-lg font-semibold font-manrope">
+              <div className="flex flex-col items-center justify-center h-64" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                <CheckCircle size={48} className="mb-4 opacity-50" style={{ color: 'rgba(223,230,242,0.6)' }} />
+                <p className="text-lg font-semibold font-manrope" style={{ color: '#ffffff' }}>
                   No notifications
                 </p>
-                <p className="text-sm font-inter">
-                  {activeFilter === "all"
-                    ? "You're all caught up!"
-                    : `No ${filterOptions.find((f) => f.value === activeFilter)?.label.toLowerCase()} notifications`}
+                <p className="text-sm font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                  You're all caught up!
                 </p>
               </div>
             ) : (
@@ -314,30 +277,24 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
                   <div
                     key={notification.id}
                     onClick={() => handleNotificationClick(notification)}
-                    className={`
-                      p-4 rounded-xl border-2 cursor-pointer transition-all
-                      ${
-                        isUnread
-                          ? "bg-blue-50 border-blue-200 shadow-sm"
-                          : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm"
-                      }
-                    `}
+                    className="p-4 rounded-xl border cursor-pointer transition-all"
                     style={{
-                      borderColor: isUnread
-                        ? priorityColor + "40"
-                        : priorityColor + "20",
-                      boxShadow: isUnread
-                        ? `0 0 0 1px ${priorityColor}40, 0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                        : undefined,
+                      backgroundColor: isUnread ? '#1f2a44' : '#1a1a2e',
+                      borderColor: 'rgba(255,255,255,0.1)',
+                      borderRadius: '12px'
                     }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1f2a44'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isUnread ? '#1f2a44' : '#1a1a2e'}
                   >
                     {/* Header with Icon and Timestamp */}
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <div
-                          className={`p-1.5 rounded-lg ${
-                            isUnread ? "bg-blue-100" : "bg-slate-100"
-                          }`}
+                          className="p-1.5 rounded-lg"
+                          style={{
+                            backgroundColor: isUnread ? 'rgba(239,192,123,0.2)' : 'rgba(255,255,255,0.1)',
+                            color: '#efc07b'
+                          }}
                         >
                           {notification.icon}
                         </div>
@@ -346,6 +303,7 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
                           style={{
                             backgroundColor: `${priorityColor}20`,
                             color: priorityColor,
+                            border: `1px solid ${priorityColor}40`,
                           }}
                         >
                           {notification.category?.toUpperCase()}
@@ -353,27 +311,23 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
                         {isUnread && (
                           <div
                             className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: priorityColor }}
+                            style={{ backgroundColor: '#efc07b' }}
                           />
                         )}
                       </div>
-                      <span className="text-xs text-slate-400 flex items-center gap-1">
-                        <Clock size={12} />
+                      <span className="text-xs flex items-center gap-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                        <Clock size={12} style={{ color: '#efc07b' }} />
                         {formatTimestamp(notification.timestamp)}
                       </span>
                     </div>
 
                     {/* Title */}
-                    <h3
-                      className={`font-manrope font-bold text-sm mb-2 ${
-                        isUnread ? "text-[#0f3460]" : "text-slate-800"
-                      }`}
-                    >
+                    <h3 className="font-manrope font-bold text-sm mb-2" style={{ color: '#ffffff' }}>
                       {notification.title}
                     </h3>
 
                     {/* Message */}
-                    <p className="text-xs text-slate-600 mb-3 font-inter leading-relaxed">
+                    <p className="text-xs mb-3 font-inter leading-relaxed" style={{ color: 'rgba(223,230,242,0.6)' }}>
                       {notification.message}
                     </p>
 
@@ -381,24 +335,24 @@ export const AdminNotificationPanel: React.FC<AdminNotificationPanelProps> = ({
                     <div className="flex items-center gap-3 flex-wrap">
                       {notification.actor && (
                         <div className="flex items-center gap-1.5">
-                          <User size={12} className="text-slate-500" />
-                          <span className="text-xs font-semibold text-slate-700">
+                          <User size={12} style={{ color: '#efc07b' }} />
+                          <span className="text-xs font-semibold" style={{ color: '#ffffff' }}>
                             {notification.actor}
                           </span>
                         </div>
                       )}
                       {notification.zone && (
                         <div className="flex items-center gap-1.5">
-                          <MapPin size={12} className="text-slate-500" />
-                          <span className="text-xs font-semibold text-slate-600">
+                          <MapPin size={12} style={{ color: '#efc07b' }} />
+                          <span className="text-xs font-semibold" style={{ color: 'rgba(223,230,242,0.6)' }}>
                             Zone {notification.zone}
                           </span>
                         </div>
                       )}
                       {notification.assignedBuggyId && (
                         <div className="flex items-center gap-1.5">
-                          <Car size={12} className="text-slate-500" />
-                          <span className="text-xs font-semibold text-slate-700">
+                          <Car size={12} style={{ color: '#efc07b' }} />
+                          <span className="text-xs font-semibold" style={{ color: '#ffffff' }}>
                             Buggy {notification.assignedBuggyId}
                           </span>
                         </div>

@@ -175,17 +175,20 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
       />
 
       {/* Panel */}
-      <div className="fixed top-0 right-0 h-full w-[420px] bg-white shadow-2xl border-l border-slate-200 z-50 transform transition-transform duration-300 ease-in-out">
+      <div className="fixed top-0 right-0 h-full w-[420px] shadow-2xl z-50 transform transition-transform duration-300 ease-in-out" style={{ backgroundColor: '#16213e', borderLeft: '1px solid rgba(255,255,255,0.1)' }}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex flex-col border-b border-slate-200 bg-white">
+          <div className="flex flex-col" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
             <div className="flex items-center justify-between p-6">
-              <h2 className="text-xl font-manrope font-bold text-[#0f3460]">
+              <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
                 Notifications
               </h2>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700 transition-colors"
+                className="p-2 rounded-full transition-colors"
+                style={{ color: 'rgba(223,230,242,0.6)' }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
               >
                 <X size={20} />
               </button>
@@ -194,7 +197,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
             {/* Zone Indicator (for supervisors) */}
             {supervisorAssignedZone && (
               <div className="px-6 pb-4 flex items-center justify-end">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold font-inter bg-[#efc07b]/20 text-[#0f3460] border border-[#efc07b]">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold font-inter" style={{ backgroundColor: '#1a1a2e', color: '#efc07b', border: '1px solid rgba(239,192,123,0.3)' }}>
                   <MapPin size={14} />
                   <span>Zone {supervisorAssignedZone}</span>
                 </div>
@@ -203,7 +206,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="flex-1 overflow-y-auto p-6 space-y-6" style={{ backgroundColor: '#16213e' }}>
             {[
               NotificationType.Emergency,
               NotificationType.VIP,
@@ -224,14 +227,14 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                       <span
                         className="px-3 py-1 rounded-full text-xs font-bold font-inter"
                         style={{
-                          backgroundColor: `${typeColor}15`,
+                          backgroundColor: `${typeColor}20`,
                           color: typeColor,
-                          border: `1px solid ${typeColor}30`,
+                          border: `1px solid ${typeColor}40`,
                         }}
                       >
                         {getNotificationTypeLabel(type)}
                       </span>
-                      <span className="text-xs font-semibold text-slate-400 font-inter">
+                      <span className="text-xs font-semibold font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                         {typeNotifications.length}
                       </span>
                     </div>
@@ -248,45 +251,41 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                       return (
                         <div
                           key={notification.id}
-                          className={`
-                            p-4 rounded-xl border transition-all cursor-pointer
-                            ${
-                              isUnread
-                                ? "bg-blue-50 border-blue-200 shadow-sm"
-                                : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm"
-                            }
-                          `}
+                          className="p-4 rounded-xl border transition-all cursor-pointer"
+                          style={{
+                            backgroundColor: isUnread ? '#1f2a44' : '#1a1a2e',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderRadius: '12px'
+                          }}
+                          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1f2a44'}
+                          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = isUnread ? '#1f2a44' : '#1a1a2e'}
                         >
                           {/* Title and Unread Indicator */}
                           <div className="flex items-start justify-between mb-2">
-                            <h3
-                              className={`font-manrope font-bold text-sm flex-1 ${
-                                isUnread ? "text-[#0f3460]" : "text-slate-800"
-                              }`}
-                            >
+                            <h3 className="font-manrope font-bold text-sm flex-1" style={{ color: '#ffffff' }}>
                               {notification.title}
                             </h3>
                             {isUnread && (
-                              <div className="w-2 h-2 rounded-full bg-blue-500 ml-2 flex-shrink-0 mt-1.5" />
+                              <div className="w-2 h-2 rounded-full ml-2 flex-shrink-0 mt-1.5" style={{ backgroundColor: '#efc07b' }} />
                             )}
                           </div>
 
                           {/* Message */}
-                          <p className="text-xs text-slate-600 mb-3 font-inter leading-relaxed">
+                          <p className="text-xs mb-3 font-inter leading-relaxed" style={{ color: 'rgba(223,230,242,0.6)' }}>
                             {notification.message}
                           </p>
 
                           {/* Zone and Raised By */}
                           <div className="flex items-center gap-3 mb-3">
                             <div className="flex items-center gap-1">
-                              <MapPin size={12} className="text-slate-400" />
-                              <span className="text-xs font-semibold text-slate-600 font-inter">
+                              <MapPin size={12} style={{ color: '#efc07b' }} />
+                              <span className="text-xs font-semibold font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                                 Zone {notification.zone}
                               </span>
                             </div>
                             {notification.raisedBy !== RequestRaisedBy.Guest &&
                               notification.raisedBy !== RequestRaisedBy.VIP && (
-                                <div className="text-xs text-slate-500 font-inter">
+                                <div className="text-xs font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
                                   Raised by {notification.raisedBy}
                                 </div>
                               )}
@@ -297,28 +296,31 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                             <span
                               className="px-2 py-0.5 rounded text-xs font-semibold font-inter"
                               style={{
-                                backgroundColor: `${priorityColor}15`,
+                                backgroundColor: `${priorityColor}20`,
                                 color: priorityColor,
-                                border: `1px solid ${priorityColor}30`,
+                                border: `1px solid ${priorityColor}40`,
                               }}
                             >
                               {notification.priority}
                             </span>
-                            <div className="flex items-center gap-1 text-xs text-slate-400 font-inter">
-                              <Clock size={12} />
+                            <div className="flex items-center gap-1 text-xs font-inter" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                              <Clock size={12} style={{ color: '#efc07b' }} />
                               {notification.displayTime}
                             </div>
                           </div>
 
                           {/* Quick Actions */}
-                          <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                          <div className="flex items-center gap-2 pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
                             {onAssignBuggy && (
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleAssignBuggy(notification.id);
                                 }}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#0f3460] hover:bg-[#0f3460] hover:text-white transition-all font-inter"
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all font-inter"
+                                style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
+                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2a4d'}
+                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
                               >
                                 <Car size={12} />
                                 Assign Buggy
@@ -329,7 +331,10 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                                 e.stopPropagation();
                                 handleMarkAsSeen(notification.id);
                               }}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-all font-inter"
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all font-inter"
+                              style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
+                              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2a4d'}
+                              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
                             >
                               <Eye size={12} />
                               Mark as Seen
@@ -340,7 +345,10 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                                   e.stopPropagation();
                                   handleViewOnMap(notification.zone);
                                 }}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-all font-inter ml-auto"
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all font-inter ml-auto"
+                                style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
+                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2a4d'}
+                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
                               >
                                 <Map size={12} />
                                 View on Map

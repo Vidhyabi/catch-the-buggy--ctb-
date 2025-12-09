@@ -476,8 +476,8 @@ const ZoneAlertsCard: React.FC<{ alerts: Notification[] }> = ({ alerts }) => {
   const unreadCount = alerts.filter((a) => !a.isRead).length;
 
   return (
-    <GlassCard className="p-5 min-h-[300px] flex flex-col">
-      <div className="flex items-center justify-between mb-4">
+    <GlassCard className="p-5 flex flex-col flex-1 min-h-0">
+      <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <h3
           className="font-manrope font-semibold text-lg"
           style={{ color: THEME.heading }}
@@ -496,7 +496,7 @@ const ZoneAlertsCard: React.FC<{ alerts: Notification[] }> = ({ alerts }) => {
         </span>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto">
+      <div className="flex-1 space-y-3 overflow-y-auto min-h-0">
         {alerts.length > 0 ? (
           alerts
             .slice(0, 5)
@@ -2032,9 +2032,9 @@ const ActiveDriversTable: React.FC<{ drivers: Driver[] }> = ({ drivers }) => {
   };
 
   return (
-    <GlassCard className="p-0 overflow-hidden">
+    <GlassCard className="p-0 overflow-hidden h-full flex flex-col">
       <div
-        className="p-4 border-b border-white/5 flex justify-between items-center"
+        className="p-4 border-b border-white/5 flex justify-between items-center flex-shrink-0"
         style={{ backgroundColor: `${THEME.cardBg}80` }}
       >
         <h3
@@ -2051,10 +2051,10 @@ const ActiveDriversTable: React.FC<{ drivers: Driver[] }> = ({ drivers }) => {
         </span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto flex-1 overflow-y-auto">
         <table className="w-full text-left">
           <thead
-            className="text-[10px] uppercase font-semibold font-inter"
+            className="text-[10px] uppercase font-semibold font-inter sticky top-0 z-10"
             style={{ backgroundColor: THEME.cardBg, color: THEME.textMuted }}
           >
             <tr>
@@ -2140,9 +2140,9 @@ const PendingRequestsTable: React.FC<{ requests: Request[] }> = ({
   );
 
   return (
-    <GlassCard className="p-0 overflow-hidden">
+    <GlassCard className="p-0 overflow-hidden h-full flex flex-col">
       <div
-        className="p-4 border-b border-white/5"
+        className="p-4 border-b border-white/5 flex-shrink-0"
         style={{ backgroundColor: `${THEME.cardBg}80` }}
       >
         <h3
@@ -2153,7 +2153,7 @@ const PendingRequestsTable: React.FC<{ requests: Request[] }> = ({
         </h3>
       </div>
 
-      <div className="p-4 space-y-2 max-h-[400px] overflow-y-auto">
+      <div className="p-4 space-y-2 flex-1 overflow-y-auto">
         {pendingRequests.length > 0 ? (
           pendingRequests.slice(0, 6).map((request) => (
             <div
@@ -2249,7 +2249,7 @@ export const SupervisorDashboard: React.FC = () => {
           </div>
 
           {/* Right: Sidebar Cards (3 columns) */}
-          <div className="col-span-12 lg:col-span-3 space-y-6">
+          <div className="col-span-12 lg:col-span-3 flex flex-col h-[800px] gap-6">
             <ZoneFleetStatusCard
               buggyStats={buggyStats}
               zone={supervisorAssignedZone}

@@ -57,8 +57,8 @@ const MOCK_DRIVER_NOTIFICATIONS: Notification[] = [
     priority: NotificationPriority.Critical,
     title: "Buggy Maintenance",
     message:
-      "Your assigned buggy A12 requires battery check. Please visit maintenance bay.",
-    zone: "A" as any,
+      "Your assigned buggy B8 requires battery check. Please visit maintenance bay.",
+    zone: "B" as any,
     raisedBy: "Maintenance" as any,
     timestamp: new Date(Date.now() - 45 * 60000).toISOString(),
     displayTime: "45 min ago",

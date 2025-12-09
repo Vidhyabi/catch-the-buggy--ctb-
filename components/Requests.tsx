@@ -1279,6 +1279,7 @@ const RequestFormPanel: React.FC<{
   const [fromStop, setFromStop] = useState("");
   const [toZone, setToZone] = useState<ZoneId | "">("");
   const [toStop, setToStop] = useState("");
+  const [buggyZone, setBuggyZone] = useState<ZoneId | "">("");
   const [selectedBuggy, setSelectedBuggy] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [emergencyType, setEmergencyType] = useState<string>("");
@@ -1289,6 +1290,7 @@ const RequestFormPanel: React.FC<{
   const [fromStopDropdownOpen, setFromStopDropdownOpen] = useState(false);
   const [toZoneDropdownOpen, setToZoneDropdownOpen] = useState(false);
   const [toStopDropdownOpen, setToStopDropdownOpen] = useState(false);
+  const [buggyZoneDropdownOpen, setBuggyZoneDropdownOpen] = useState(false);
   const [buggyDropdownOpen, setBuggyDropdownOpen] = useState(false);
 
   // Pre-fill form when in edit mode
@@ -1304,6 +1306,22 @@ const RequestFormPanel: React.FC<{
       setToStop(request.dropoffLocation);
       setSelectedBuggy(request.assignedBuggy || "");
       setNotes(request.notes || "");
+      // Set buggyZone if buggy is assigned
+      if (request.assignedBuggy) {
+        // Find the zone of the assigned buggy
+        const allBuggies = [
+          ...getZoneBuggies(ZoneId.A),
+          ...getZoneBuggies(ZoneId.B),
+          ...getZoneBuggies(ZoneId.C),
+          ...getZoneBuggies(ZoneId.D),
+          ...getZoneBuggies(ZoneId.E),
+          ...getZoneBuggies(ZoneId.F),
+        ];
+        const buggy = allBuggies.find((b) => b.id === request.assignedBuggy);
+        if (buggy) {
+          setBuggyZone(buggy.zone);
+        }
+      }
     } else if (mode === "create" && !isEmergencyMode) {
       // Reset form for create mode
       setGuestType(RequestRaisedBy.Guest);
@@ -1315,6 +1333,7 @@ const RequestFormPanel: React.FC<{
       setFromStop("");
       setToZone("");
       setToStop("");
+      setBuggyZone("");
       setSelectedBuggy("");
       setNotes("");
       setEmergencyType("");
@@ -1331,14 +1350,23 @@ const RequestFormPanel: React.FC<{
     }
   }, [mode, request, isEmergencyMode]);
 
+  // Get buggies from selected buggy zone, or supervisor zone if no buggy zone selected
+  const buggyZoneForSelection = buggyZone || supervisorZone;
+  
   const availableBuggies = useMemo(
-    () => getAvailableBuggies(supervisorZone),
-    [supervisorZone]
+    () => getAvailableBuggies(buggyZoneForSelection),
+    [buggyZoneForSelection]
   );
 
   const unassignedBuggies = useMemo(
-    () => getUnassignedBuggies(supervisorZone),
-    [supervisorZone]
+    () => getUnassignedBuggies(buggyZoneForSelection),
+    [buggyZoneForSelection]
+  );
+  
+  // Also get all buggies from the selected zone (including those with assigned requests)
+  const allZoneBuggies = useMemo(
+    () => getZoneBuggies(buggyZoneForSelection),
+    [buggyZoneForSelection]
   );
 
   const selectedBuggyData = useMemo(
@@ -1825,109 +1853,149 @@ const RequestFormPanel: React.FC<{
         {/* Buggy Selection */}
         <div>
           <label className="block text-sm font-semibold text-slate-700 mb-2">
-            Buggy Selection
+            Buggy Selection (Optional)
           </label>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setBuggyDropdownOpen(!buggyDropdownOpen);
-                setFromZoneDropdownOpen(false);
-                setFromStopDropdownOpen(false);
-                setToZoneDropdownOpen(false);
-                setToStopDropdownOpen(false);
-              }}
-              className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
-            >
-              <span>
-                {selectedBuggy
-                  ? `Buggy ${selectedBuggy} - ${
-                      selectedBuggyData?.location || ""
-                    }`
-                  : "Select Buggy (Optional)"}
-              </span>
-              <ChevronDown size={16} className="text-slate-400" />
-            </button>
-            {buggyDropdownOpen && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
-                {unassignedBuggies.length === 0 &&
-                availableBuggies.length === 0 ? (
-                  <div className="px-4 py-3 text-sm text-slate-500">
-                    No available buggies
+          <div className="space-y-2">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setBuggyZoneDropdownOpen(!buggyZoneDropdownOpen);
+                  setFromZoneDropdownOpen(false);
+                  setFromStopDropdownOpen(false);
+                  setToZoneDropdownOpen(false);
+                  setToStopDropdownOpen(false);
+                  setBuggyDropdownOpen(false);
+                }}
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+              >
+                <span>{buggyZone ? `Zone ${buggyZone}` : "Select Zone"}</span>
+                <ChevronDown size={16} className="text-slate-400" />
+              </button>
+              {buggyZoneDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                  {Object.values(ZoneId).map((zone) => (
+                    <button
+                      key={zone}
+                      type="button"
+                      onClick={() => {
+                        setBuggyZone(zone);
+                        setBuggyZoneDropdownOpen(false);
+                        setSelectedBuggy("");
+                      }}
+                      className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm"
+                    >
+                      Zone {zone}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {buggyZone && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBuggyDropdownOpen(!buggyDropdownOpen);
+                    setFromZoneDropdownOpen(false);
+                    setFromStopDropdownOpen(false);
+                    setToZoneDropdownOpen(false);
+                    setToStopDropdownOpen(false);
+                    setBuggyZoneDropdownOpen(false);
+                  }}
+                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 hover:border-[#0f3460] flex items-center justify-between text-sm"
+                >
+                  <span>
+                    {selectedBuggy
+                      ? `Buggy ${selectedBuggy} - ${
+                          selectedBuggyData?.location || ""
+                        }`
+                      : "Select Buggy"}
+                  </span>
+                  <ChevronDown size={16} className="text-slate-400" />
+                </button>
+                {buggyDropdownOpen && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-60 overflow-y-auto">
+                    {unassignedBuggies.length === 0 &&
+                    availableBuggies.length === 0 ? (
+                      <div className="px-4 py-3 text-sm text-slate-500">
+                        No available buggies in Zone {buggyZone}
+                      </div>
+                    ) : (
+                      <>
+                        {/* Unassigned Section */}
+                        {unassignedBuggies.length > 0 && (
+                          <>
+                            <div className="px-4 py-2 bg-orange-50 border-b border-orange-200">
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className="w-2 h-2 rounded-full"
+                                  style={{ backgroundColor: "#F6A723" }}
+                                />
+                                <span className="text-xs font-semibold text-orange-800 uppercase">
+                                  Unassigned
+                                </span>
+                              </div>
+                            </div>
+                            {unassignedBuggies.map((buggy) => (
+                              <button
+                                key={buggy.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedBuggy(buggy.id);
+                                  setBuggyDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm border-b border-slate-100"
+                                disabled
+                                style={{ opacity: 0.6, cursor: "not-allowed" }}
+                              >
+                                <div className="font-semibold">
+                                  Buggy {buggy.id}
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  {buggy.location} • Driver Required
+                                </div>
+                              </button>
+                            ))}
+                          </>
+                        )}
+                        {/* Available Section */}
+                        {availableBuggies.length > 0 && (
+                          <>
+                            <div className="px-4 py-2 bg-green-50 border-b border-green-200">
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className="w-2 h-2 rounded-full"
+                                  style={{ backgroundColor: "#65d686" }}
+                                />
+                                <span className="text-xs font-semibold text-green-800 uppercase">
+                                  Available
+                                </span>
+                              </div>
+                            </div>
+                            {availableBuggies.map((buggy) => (
+                              <button
+                                key={buggy.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedBuggy(buggy.id);
+                                  setBuggyDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm border-b border-slate-100 last:border-b-0"
+                              >
+                                <div className="font-semibold">
+                                  Buggy {buggy.id}
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  {buggy.location}
+                                </div>
+                              </button>
+                            ))}
+                          </>
+                        )}
+                      </>
+                    )}
                   </div>
-                ) : (
-                  <>
-                    {/* Unassigned Section */}
-                    {unassignedBuggies.length > 0 && (
-                      <>
-                        <div className="px-4 py-2 bg-orange-50 border-b border-orange-200">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="w-2 h-2 rounded-full"
-                              style={{ backgroundColor: "#F6A723" }}
-                            />
-                            <span className="text-xs font-semibold text-orange-800 uppercase">
-                              Unassigned
-                            </span>
-                          </div>
-                        </div>
-                        {unassignedBuggies.map((buggy) => (
-                          <button
-                            key={buggy.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedBuggy(buggy.id);
-                              setBuggyDropdownOpen(false);
-                            }}
-                            className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm border-b border-slate-100"
-                            disabled
-                            style={{ opacity: 0.6, cursor: "not-allowed" }}
-                          >
-                            <div className="font-semibold">
-                              Buggy {buggy.id}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              {buggy.location} • Driver Required
-                            </div>
-                          </button>
-                        ))}
-                      </>
-                    )}
-                    {/* Available Section */}
-                    {availableBuggies.length > 0 && (
-                      <>
-                        <div className="px-4 py-2 bg-green-50 border-b border-green-200">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="w-2 h-2 rounded-full"
-                              style={{ backgroundColor: "#65d686" }}
-                            />
-                            <span className="text-xs font-semibold text-green-800 uppercase">
-                              Available
-                            </span>
-                          </div>
-                        </div>
-                        {availableBuggies.map((buggy) => (
-                          <button
-                            key={buggy.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedBuggy(buggy.id);
-                              setBuggyDropdownOpen(false);
-                            }}
-                            className="w-full text-left px-4 py-2 hover:bg-slate-50 text-sm border-b border-slate-100 last:border-b-0"
-                          >
-                            <div className="font-semibold">
-                              Buggy {buggy.id}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              {buggy.location}
-                            </div>
-                          </button>
-                        ))}
-                      </>
-                    )}
-                  </>
                 )}
               </div>
             )}
@@ -2567,6 +2635,10 @@ export const Requests: React.FC = () => {
     "create"
   );
   const [requests, setRequests] = useState<Request[]>(MOCK_REQUESTS);
+  const [toast, setToast] = useState<{ message: string; visible: boolean }>({
+    message: "",
+    visible: false,
+  });
   const zoneDropdownRef = useRef<HTMLDivElement>(null);
 
   // Apply zone filtering for supervisors
@@ -2619,6 +2691,17 @@ export const Requests: React.FC = () => {
       ],
     };
     setRequests([...requests, newRequest]);
+    
+    // Show toast notification based on whether buggy is assigned
+    if (activeRole === "zone_supervisor" || activeRole === "operations_manager") {
+      const toastMessage = requestData.assignedBuggy 
+        ? "Request created and assigned" 
+        : "Request created";
+      setToast({ message: toastMessage, visible: true });
+      setTimeout(() => {
+        setToast({ message: "", visible: false });
+      }, 3000);
+    }
   };
 
   // Handle request update
@@ -4003,6 +4086,24 @@ export const Requests: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast.visible && (
+        <div
+          className="fixed bottom-6 right-6 p-4 rounded-xl shadow-lg z-50 flex items-center gap-3 transition-all duration-300"
+          style={{
+            backgroundColor: '#1a1a2e',
+            border: '1px solid rgba(101, 214, 134, 0.3)',
+            transform: toast.visible ? 'translateX(0)' : 'translateX(120%)',
+            opacity: toast.visible ? 1 : 0,
+          }}
+        >
+          <CheckCircle2 size={20} style={{ color: '#65d686' }} />
+          <span className="text-sm font-semibold" style={{ color: '#ffffff' }}>
+            {toast.message}
+          </span>
         </div>
       )}
     </div>

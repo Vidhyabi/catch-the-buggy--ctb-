@@ -10,7 +10,7 @@ import {
 
 // Mock Buggy Data
 const MOCK_BUGGY = {
-  id: "A12",
+  id: "B8",
   battery: 78,
   status: BuggyStatus.Active,
   lastServiced: "2024-01-15",

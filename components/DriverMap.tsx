@@ -12,12 +12,13 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { ZoneId, BuggyStatus } from "../types";
+import { getZoneDisplayName } from "../utils/zoneConstants";
 
 const MAP_WIDTH = 3240;
 const MAP_HEIGHT = 2070;
 
 // Mock driver assigned buggy
-const DRIVER_ASSIGNED_BUGGY = "A12";
+const DRIVER_ASSIGNED_BUGGY = "B8";
 
 // Zone and Stop Data
 const ZONE_STOPS: Record<ZoneId | "Full Map", string[]> = {
@@ -52,14 +53,14 @@ interface BuggyData {
 
 const BUGGIES: BuggyData[] = [
   {
-    id: "A12",
+    id: "B8",
     x: 0.5 * MAP_WIDTH,
     y: 0.8 * MAP_HEIGHT,
     status: BuggyStatus.Active,
     battery: 78,
     driver: "John Martinez",
     location: "Grand Lobby",
-    zone: ZoneId.A,
+    zone: ZoneId.B,
   },
   {
     id: "A1",
@@ -340,7 +341,7 @@ const DirectionsPanel: React.FC<DirectionsPanelProps> = ({
                 className="w-full flex items-center justify-between p-3 bg-white rounded-xl border border-slate-200 hover:border-[#0f3460] transition-colors"
               >
                 <span className="text-sm font-medium text-slate-900">
-                  {fromZone || "Select Zone"}
+                  {fromZone ? getZoneDisplayName(fromZone) : "Select Zone"}
                 </span>
                 <ChevronDown
                   size={16}
@@ -362,7 +363,7 @@ const DirectionsPanel: React.FC<DirectionsPanelProps> = ({
                       className="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0"
                     >
                       <p className="text-sm font-medium text-slate-900">
-                        Zone {zone}
+                        {getZoneDisplayName(zone)}
                       </p>
                     </button>
                   ))}
@@ -433,7 +434,7 @@ const DirectionsPanel: React.FC<DirectionsPanelProps> = ({
                 className="w-full flex items-center justify-between p-3 bg-white rounded-xl border border-slate-200 hover:border-[#0f3460] transition-colors"
               >
                 <span className="text-sm font-medium text-slate-900">
-                  {toZone || "Select Zone"}
+                  {toZone ? getZoneDisplayName(toZone) : "Select Zone"}
                 </span>
                 <ChevronDown
                   size={16}
@@ -455,7 +456,7 @@ const DirectionsPanel: React.FC<DirectionsPanelProps> = ({
                       className="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0"
                     >
                       <p className="text-sm font-medium text-slate-900">
-                        Zone {zone}
+                        {getZoneDisplayName(zone)}
                       </p>
                     </button>
                   ))}
@@ -922,7 +923,7 @@ export const DriverMap: React.FC = () => {
             })}
           </div>
 
-          {/* Buggy Markers - Only show driver's assigned buggy (A12) */}
+          {/* Buggy Markers - Only show driver's assigned buggy (B8) */}
           {BUGGIES.filter((buggy) => buggy.id === DRIVER_ASSIGNED_BUGGY).map(
             (buggy) => {
               // Check for unassigned buggies first (driver == null)

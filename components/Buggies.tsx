@@ -22,9 +22,15 @@ import {
   Car,
   ArrowRight,
   Users,
+  Plus,
+  Clock,
+  CheckCircle,
+  FileText,
 } from "lucide-react";
-import { ZoneId, BuggyStatus } from "../types";
+import { ZoneId, BuggyStatus, Driver } from "../types";
 import { useRole } from "../contexts/RoleContext";
+import { ZONE_NAMES, ZONE_STOPS, getZoneDisplayName } from "../utils/zoneConstants";
+import { ALL_DRIVERS } from "../data/users";
 
 // --- TYPES & MOCK DATA ---
 
@@ -832,6 +838,225 @@ const MOCK_BUGGIES: Buggy[] = [
     lastServiced: "2024-01-10",
     mileage: 700,
   },
+  // Additional buggies for better coverage
+  // Zone A - Additional
+  {
+    id: "A5",
+    zone: ZoneId.A,
+    status: BuggyStatus.Active,
+    battery: 82,
+    location: "Main Reception",
+    driver: "James K.",
+    lastUpdated: "4 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-14",
+    mileage: 1100,
+    assignedRequest: "REQ-020",
+    currentTask: {
+      from: "Main Reception",
+      to: "Villa 102",
+      passengers: 2,
+    },
+    driverAvatar: getDriverAvatar("James K."),
+  },
+  {
+    id: "A6",
+    zone: ZoneId.A,
+    status: BuggyStatus.Idle,
+    battery: 95,
+    location: "Concierge Desk",
+    driver: null,
+    lastUpdated: "10 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-25",
+    mileage: 300,
+  },
+  {
+    id: "A7",
+    zone: ZoneId.A,
+    status: BuggyStatus.Active,
+    battery: 70,
+    location: "Parking Hub A",
+    driver: "Emma L.",
+    lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2024-01-13",
+    mileage: 1900,
+    assignedRequest: "REQ-021",
+    currentTask: {
+      from: "Parking Hub A",
+      to: "Grand Lobby",
+      passengers: 1,
+    },
+  },
+  {
+    id: "A8",
+    zone: ZoneId.A,
+    status: BuggyStatus.Charging,
+    battery: 40,
+    location: "Charging Bay A",
+    driver: null,
+    lastUpdated: "45 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-11",
+    mileage: 2000,
+    breakReason: "Charging",
+  },
+  // Zone B - Additional
+  {
+    id: "B9",
+    zone: ZoneId.B,
+    status: BuggyStatus.Active,
+    battery: 80,
+    location: "Villa 101",
+    driver: "Raj K.",
+    lastUpdated: "3 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-26",
+    mileage: 350,
+    assignedRequest: "REQ-022",
+    currentTask: {
+      from: "Villa 101",
+      to: "Dining Hall",
+      passengers: 2,
+    },
+  },
+  {
+    id: "B10",
+    zone: ZoneId.B,
+    status: BuggyStatus.Idle,
+    battery: 87,
+    location: "Villa 103",
+    driver: null,
+    lastUpdated: "12 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-17",
+    mileage: 1400,
+  },
+  // Zone C - Additional
+  {
+    id: "C10",
+    zone: ZoneId.C,
+    status: BuggyStatus.Active,
+    battery: 79,
+    location: "Villa 202",
+    driver: "Tom R.",
+    lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-15",
+    mileage: 1700,
+    assignedRequest: "REQ-023",
+    currentTask: {
+      from: "Villa 202",
+      to: "Beach Area",
+      passengers: 3,
+    },
+  },
+  {
+    id: "C11",
+    zone: ZoneId.C,
+    status: BuggyStatus.Idle,
+    battery: 91,
+    location: "Villa 204",
+    driver: null,
+    lastUpdated: "8 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-28",
+    mileage: 250,
+  },
+  // Zone D - Additional
+  {
+    id: "D15",
+    zone: ZoneId.D,
+    status: BuggyStatus.Active,
+    battery: 71,
+    location: "Spa & Wellness Center",
+    driver: "Sophie M.",
+    lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2024-01-09",
+    mileage: 2800,
+    assignedRequest: "REQ-024",
+    currentTask: {
+      from: "Spa & Wellness Center",
+      to: "Villa 105",
+      passengers: 1,
+    },
+  },
+  {
+    id: "D16",
+    zone: ZoneId.D,
+    status: BuggyStatus.Idle,
+    battery: 89,
+    location: "Gym & Activity Center",
+    driver: null,
+    lastUpdated: "14 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-29",
+    mileage: 200,
+  },
+  // Zone E - Additional
+  {
+    id: "E7",
+    zone: ZoneId.E,
+    status: BuggyStatus.Active,
+    battery: 77,
+    location: "Sea View Cabanas",
+    driver: "Michael P.",
+    lastUpdated: "2 mins ago",
+    year: 2023,
+    lastServiced: "2024-01-18",
+    mileage: 1000,
+    assignedRequest: "REQ-025",
+    currentTask: {
+      from: "Sea View Cabanas",
+      to: "Grand Lobby",
+      passengers: 2,
+    },
+  },
+  {
+    id: "E8",
+    zone: ZoneId.E,
+    status: BuggyStatus.Idle,
+    battery: 84,
+    location: "Beach Access Gate",
+    driver: null,
+    lastUpdated: "16 mins ago",
+    year: 2024,
+    lastServiced: "2024-01-30",
+    mileage: 220,
+  },
+  // Zone F - Additional
+  {
+    id: "F5",
+    zone: ZoneId.F,
+    status: BuggyStatus.Active,
+    battery: 81,
+    location: "Event Hall 1",
+    driver: "Jennifer A.",
+    lastUpdated: "1 min ago",
+    year: 2023,
+    lastServiced: "2024-01-08",
+    mileage: 850,
+    assignedRequest: "REQ-026",
+    currentTask: {
+      from: "Event Hall 1",
+      to: "Villa 110",
+      passengers: 4,
+    },
+  },
+  {
+    id: "F6",
+    zone: ZoneId.F,
+    status: BuggyStatus.Idle,
+    battery: 92,
+    location: "Conference Center",
+    driver: null,
+    lastUpdated: "11 mins ago",
+    year: 2024,
+    lastServiced: "2024-02-01",
+    mileage: 150,
+  },
 ];
 
 type FilterType = BuggyCategory | "Charging";
@@ -1312,9 +1537,56 @@ export const Buggies: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isAssignTaskOpen, setIsAssignTaskOpen] = useState(false);
+  const [assignTaskForm, setAssignTaskForm] = useState({
+    from: "",
+    to: "",
+    pickupTime: "",
+    notes: "",
+  });
+  const [tasksAssigned, setTasksAssigned] = useState<Array<{
+    id: string;
+    from: string;
+    to: string;
+    pickupTime: string;
+    selectedBuggies: string[];
+    assignedDrivers: string[];
+    status: "Pending";
+    notes?: string;
+    createdAt: string;
+  }>>([]);
+  const [toast, setToast] = useState<{ message: string; visible: boolean }>({
+    message: "",
+    visible: false,
+  });
+  const [fromDropdownOpen, setFromDropdownOpen] = useState(false);
+  const [toDropdownOpen, setToDropdownOpen] = useState(false);
+  const [driverDropdownOpen, setDriverDropdownOpen] = useState(false);
   const zoneDropdownRef = useRef<HTMLDivElement>(null);
+  const fromDropdownRef = useRef<HTMLDivElement>(null);
+  const toDropdownRef = useRef<HTMLDivElement>(null);
+  
+  const MOCK_DRIVERS: Driver[] = ALL_DRIVERS as Driver[];
 
-  // Close zone dropdown when clicking outside
+  // Get all locations (zones + stops) for dropdowns
+  const allLocations = useMemo(() => {
+    const locations: Array<{ value: string; label: string }> = [];
+    Object.values(ZoneId).forEach((zone) => {
+      locations.push({
+        value: `zone-${zone}`,
+        label: getZoneDisplayName(zone),
+      });
+      ZONE_STOPS[zone].forEach((stop) => {
+        locations.push({
+          value: `stop-${zone}-${stop}`,
+          label: `${stop} (Zone ${zone})`,
+        });
+      });
+    });
+    return locations;
+  }, []);
+
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -1323,16 +1595,25 @@ export const Buggies: React.FC = () => {
       ) {
         setIsZoneDropdownOpen(false);
       }
+      if (
+        fromDropdownRef.current &&
+        !fromDropdownRef.current.contains(event.target as Node)
+      ) {
+        setFromDropdownOpen(false);
+      }
+      if (
+        toDropdownRef.current &&
+        !toDropdownRef.current.contains(event.target as Node)
+      ) {
+        setToDropdownOpen(false);
+      }
     };
 
-    if (isZoneDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isZoneDropdownOpen]);
+  }, []);
 
   // --- FILTERS LOGIC ---
   const toggleFilter = (filter: FilterType) => {
@@ -1466,7 +1747,7 @@ export const Buggies: React.FC = () => {
       {/* MAIN CONTENT AREA */}
       <div
         className={`flex-1 flex flex-col gap-6 p-6 overflow-hidden transition-all duration-300 ${
-          isPanelOpen ? "mr-[400px]" : ""
+          (isPanelOpen || isAssignTaskOpen) ? "mr-[400px]" : ""
         }`}
       >
         {/* 1. SEARCH BAR */}
@@ -1807,6 +2088,94 @@ export const Buggies: React.FC = () => {
               )}
             </>
           )}
+
+          {/* Tasks Assigned Table */}
+          {tasksAssigned.length > 0 && (
+            <div className="mt-8">
+              <h3 className="text-lg font-manrope font-bold mb-4" style={{ color: '#0f3460' }}>
+                Tasks Assigned
+              </h3>
+              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <table className="w-full text-left">
+                  <thead style={{ backgroundColor: '#16213e', color: '#ffffff' }}>
+                    <tr>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">From → To</th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Pickup Time</th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Buggies</th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Drivers</th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Status</th>
+                      <th className="px-4 py-3 text-sm font-semibold uppercase tracking-wider">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tasksAssigned.map((task) => (
+                      <tr
+                        key={task.id}
+                        className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-slate-800">{task.from}</span>
+                            <ArrowRight size={14} className="text-slate-400" />
+                            <span className="text-sm font-medium text-slate-800">{task.to}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <Clock size={14} className="text-slate-400" />
+                            <span className="text-sm text-slate-700">{task.pickupTime}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {task.selectedBuggies.map((buggyId) => (
+                              <span
+                                key={buggyId}
+                                className="px-2 py-1 rounded-md text-xs font-semibold"
+                                style={{ backgroundColor: '#0f3460', color: '#ffffff' }}
+                              >
+                                {buggyId}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          {task.assignedDrivers.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {task.assignedDrivers.map((driver) => (
+                                <span
+                                  key={driver}
+                                  className="px-2 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700"
+                                >
+                                  {driver}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400 italic">No driver assigned</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className="px-2 py-1 rounded-md text-xs font-semibold"
+                            style={{
+                              backgroundColor: "#ffdd6320",
+                              color: "#ffdd63",
+                            }}
+                          >
+                            {task.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-xs text-slate-500">{task.createdAt}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1996,6 +2365,18 @@ export const Buggies: React.FC = () => {
                     </span>
                     <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
                   </button>
+                  <button 
+                    onClick={() => setIsAssignTaskOpen(true)}
+                    className="w-full flex items-center justify-between p-4 border rounded-xl transition-all group" 
+                    style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#1a1a2e'}
+                  >
+                    <span className="flex items-center gap-3 font-semibold">
+                      <Plus size={18} /> Assign Task...
+                    </span>
+                    <ChevronRight size={16} style={{ color: 'rgba(223,230,242,0.6)' }} />
+                  </button>
                 </div>
 
                 <div className="pt-6 border-t" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
@@ -2012,6 +2393,224 @@ export const Buggies: React.FC = () => {
 
         </div>
       </div>
+
+      {/* Assign Task Drawer */}
+      {isAssignTaskOpen && (
+        <div
+          className={`
+            absolute top-0 right-0 h-full w-[400px] 
+            shadow-2xl 
+            transform transition-transform duration-300 ease-in-out z-30
+            translate-x-0
+          `}
+          style={{ backgroundColor: '#16213e' }}
+        >
+          <div className="flex flex-col h-full">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+              <div>
+                <h2 className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
+                  Assign Task
+                </h2>
+                <p className="text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                  {selectedIds.length} Buggies Selected
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setIsAssignTaskOpen(false);
+                  setAssignTaskForm({
+                    from: "",
+                    to: "",
+                    pickupTime: "",
+                    notes: "",
+                  });
+                }}
+                className="p-2 rounded-full transition-colors" 
+                style={{ color: 'rgba(223,230,242,0.6)' }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Form Content */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* From */}
+              <div>
+                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                  From
+                </label>
+                <div className="relative" ref={fromDropdownRef}>
+                  <button
+                    onClick={() => setFromDropdownOpen(!fromDropdownOpen)}
+                    className="w-full p-3 rounded-xl border text-left flex items-center justify-between"
+                    style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: assignTaskForm.from ? '#ffffff' : 'rgba(223,230,242,0.6)' }}
+                  >
+                    <span>{assignTaskForm.from || "Select Location"}</span>
+                    <ChevronDown size={16} />
+                  </button>
+                  {fromDropdownOpen && (
+                    <div className="absolute z-10 w-full mt-2 rounded-xl border overflow-hidden shadow-lg" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', maxHeight: '200px', overflowY: 'auto' }}>
+                      {allLocations.map((location) => (
+                        <button
+                          key={location.value}
+                          onClick={() => {
+                            setAssignTaskForm({ ...assignTaskForm, from: location.label });
+                            setFromDropdownOpen(false);
+                          }}
+                          className="w-full p-3 text-left hover:bg-[#0f3460] transition-colors"
+                          style={{ color: '#ffffff' }}
+                        >
+                          {location.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* To */}
+              <div>
+                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                  To
+                </label>
+                <div className="relative" ref={toDropdownRef}>
+                  <button
+                    onClick={() => setToDropdownOpen(!toDropdownOpen)}
+                    className="w-full p-3 rounded-xl border text-left flex items-center justify-between"
+                    style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: assignTaskForm.to ? '#ffffff' : 'rgba(223,230,242,0.6)' }}
+                  >
+                    <span>{assignTaskForm.to || "Select Location"}</span>
+                    <ChevronDown size={16} />
+                  </button>
+                  {toDropdownOpen && (
+                    <div className="absolute z-10 w-full mt-2 rounded-xl border overflow-hidden shadow-lg" style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', maxHeight: '200px', overflowY: 'auto' }}>
+                      {allLocations.map((location) => (
+                        <button
+                          key={location.value}
+                          onClick={() => {
+                            setAssignTaskForm({ ...assignTaskForm, to: location.label });
+                            setToDropdownOpen(false);
+                          }}
+                          className="w-full p-3 text-left hover:bg-[#0f3460] transition-colors"
+                          style={{ color: '#ffffff' }}
+                        >
+                          {location.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Pickup Time */}
+              <div>
+                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                  Pickup Time
+                </label>
+                <input
+                  type="time"
+                  value={assignTaskForm.pickupTime}
+                  onChange={(e) => setAssignTaskForm({ ...assignTaskForm, pickupTime: e.target.value })}
+                  className="w-full p-3 rounded-xl border"
+                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-sm font-semibold mb-2" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                  Notes (Optional)
+                </label>
+                <textarea
+                  value={assignTaskForm.notes}
+                  onChange={(e) => setAssignTaskForm({ ...assignTaskForm, notes: e.target.value })}
+                  rows={4}
+                  className="w-full p-3 rounded-xl border resize-none"
+                  style={{ backgroundColor: '#1a1a2e', borderColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                  placeholder="Add any additional notes..."
+                />
+              </div>
+
+              {/* Create Request Button */}
+              <button
+                onClick={() => {
+                  if (!assignTaskForm.from || !assignTaskForm.to || !assignTaskForm.pickupTime) {
+                    return;
+                  }
+                  
+                  // Create new task
+                  const newTask = {
+                    id: `TASK-${Date.now()}`,
+                    from: assignTaskForm.from,
+                    to: assignTaskForm.to,
+                    pickupTime: assignTaskForm.pickupTime,
+                    selectedBuggies: selectedIds,
+                    assignedDrivers: [],
+                    status: "Pending" as const,
+                    notes: assignTaskForm.notes,
+                    createdAt: new Date().toLocaleString(),
+                  };
+
+                  setTasksAssigned([...tasksAssigned, newTask]);
+                  
+                  // Clear form
+                  setAssignTaskForm({
+                    from: "",
+                    to: "",
+                    pickupTime: "",
+                    notes: "",
+                  });
+
+                  // Show toast
+                  setToast({ message: "Tasks Assigned – your request has been sent.", visible: true });
+                  setTimeout(() => {
+                    setToast({ message: "", visible: false });
+                  }, 3000);
+
+                  // Close drawer
+                  setIsAssignTaskOpen(false);
+                }}
+                disabled={!assignTaskForm.from || !assignTaskForm.to || !assignTaskForm.pickupTime}
+                className="w-full py-3 font-bold rounded-xl transition-colors flex items-center justify-center gap-2"
+                style={{ 
+                  backgroundColor: assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime ? '#0f3460' : '#1a1a2e',
+                  color: '#ffffff',
+                  cursor: assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime ? 'pointer' : 'not-allowed',
+                  opacity: assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime ? 1 : 0.5
+                }}
+                onMouseEnter={(e) => {
+                  if (assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime) {
+                    e.currentTarget.style.backgroundColor = '#0d2f57';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (assignTaskForm.from && assignTaskForm.to && assignTaskForm.pickupTime) {
+                    e.currentTarget.style.backgroundColor = '#0f3460';
+                  }
+                }}
+              >
+                <CheckCircle size={18} />
+                Create Request
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast.visible && (
+        <div
+          className="fixed bottom-6 right-6 p-4 rounded-xl shadow-lg z-50 flex items-center gap-3 animate-in slide-in-from-bottom-4"
+          style={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(101, 214, 134, 0.3)', color: '#65d686' }}
+        >
+          <CheckCircle size={20} />
+          <span className="font-semibold">{toast.message}</span>
+        </div>
+      )}
+
     </div>
   );
 };

@@ -22,10 +22,10 @@ export const DriverMapPreview: React.FC<DriverMapPreviewProps> = ({
   const destY = nextDestination.y * PREVIEW_SCALE;
 
   return (
-    <div className="relative bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+    <div className="relative bg-slate-100 rounded-xl overflow-hidden border border-slate-200" style={{ padding: '32px 28px' }}>
       {/* Map Container */}
       <div
-        className="relative w-full h-[300px] bg-[#F5F5F0] overflow-hidden"
+        className="relative w-full h-[300px] bg-[#F5F5F0] overflow-hidden rounded-lg"
         style={{
           backgroundImage: "url('/resort-map.png')",
           backgroundSize: "cover",
@@ -78,13 +78,16 @@ export const DriverMapPreview: React.FC<DriverMapPreviewProps> = ({
       </div>
 
       {/* Open Full Map Button */}
-      <div className="p-4 border-t border-slate-200 bg-white">
+      <div className="pt-6 border-t border-slate-200 bg-transparent mt-6">
         <button
           onClick={(e) => {
             e.stopPropagation();
             onOpenFullMap();
           }}
-          className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-[#0f3460] text-white font-bold rounded-xl hover:bg-[#1a1a2e] transition-colors shadow-sm"
+          className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-[#0f3460] text-white font-bold rounded-xl hover:bg-[#0d2a4d] transition-colors shadow-sm"
+          style={{ backgroundColor: '#0f3460' }}
+          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d2a4d'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f3460'}
         >
           <span>Open Full Map</span>
           <ExternalLink size={16} />

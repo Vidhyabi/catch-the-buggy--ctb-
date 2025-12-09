@@ -63,7 +63,7 @@ const MOCK_DRIVER = {
 };
 
 const MOCK_BUGGY = {
-  id: "A12",
+  id: "B8",
   battery: 78,
   status: BuggyStatus.Active,
   lastServiced: "2024-01-15",
@@ -350,18 +350,19 @@ export const DriverDashboard: React.FC = () => {
     <div className="w-full px-6 py-6 relative pr-[400px]">
       <div className="max-w-7xl mx-auto">
         {/* 1. Driver Header Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* Card A: Driver Details */}
-          <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div className="rounded-xl shadow-sm" style={{ backgroundColor: '#16213e', border: '1px solid rgba(255,255,255,0.1)', padding: '32px 28px' }}>
             <div className="flex items-start gap-3">
               <img
                 src={MOCK_DRIVER.avatar}
                 alt={MOCK_DRIVER.name}
-                className="w-12 h-12 rounded-full object-cover border-2 border-slate-200"
+                className="w-12 h-12 rounded-full object-cover border-2"
+                style={{ borderColor: 'rgba(255,255,255,0.2)' }}
               />
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <h2 className="text-lg font-manrope font-bold text-slate-900">
+                  <h2 className="text-lg font-manrope font-bold" style={{ color: '#ffffff' }}>
                     {MOCK_DRIVER.name}
                   </h2>
                   <span
@@ -373,16 +374,16 @@ export const DriverDashboard: React.FC = () => {
                   </span>
                 </div>
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Phone size={12} />
+                  <div className="flex items-center gap-2 text-sm" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <Phone size={16} />
                     <span>{MOCK_DRIVER.contactNumber}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <User size={12} />
+                  <div className="flex items-center gap-2 text-sm" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <User size={16} />
                     <span>Supervisor: {MOCK_DRIVER.supervisorName}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-500">
-                    <Clock size={12} />
+                  <div className="flex items-center gap-2 text-sm" style={{ color: 'rgba(223,230,242,0.6)' }}>
+                    <Clock size={16} />
                     <span>Shift Started at: {MOCK_DRIVER.shiftStarted}</span>
                   </div>
                 </div>
@@ -391,15 +392,22 @@ export const DriverDashboard: React.FC = () => {
           </div>
 
           {/* Card B: Assigned Buggy */}
-          <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div className="rounded-xl shadow-sm" style={{ backgroundColor: '#16213e', border: '1px solid rgba(255,255,255,0.1)', padding: '32px 28px' }}>
             <div className="flex items-start justify-between mb-3">
               <div>
-                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                <h3 className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'rgba(223,230,242,0.6)' }}>
                   Assigned Buggy
                 </h3>
-                <div className="flex items-center gap-2">
-                  <span className="text-xl font-manrope font-bold text-[#0f3460]">
+                <div className="flex items-center justify-between">
+                  <span className="text-xl font-manrope font-bold" style={{ color: '#ffffff' }}>
                     {MOCK_BUGGY.id}
+                  </span>
+                  <span
+                    className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold border ${getBuggyStatusColor(
+                      MOCK_BUGGY.status
+                    )}`}
+                  >
+                    {MOCK_BUGGY.status}
                   </span>
                 </div>
               </div>
@@ -408,34 +416,29 @@ export const DriverDashboard: React.FC = () => {
               {/* Battery Level */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm font-medium text-slate-700">
+                  <span className="text-sm font-medium" style={{ color: '#ffffff' }}>
                     Battery
                   </span>
-                  <span className="text-sm font-bold text-slate-900">
+                  <span className="text-sm font-bold" style={{ color: '#ffffff' }}>
                     {MOCK_BUGGY.battery}%
                   </span>
                 </div>
-                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}>
                   <div
-                    className="h-full bg-green-500 rounded-full transition-all"
-                    style={{ width: `${MOCK_BUGGY.battery}%` }}
+                    className="h-full rounded-full transition-all"
+                    style={{ 
+                      width: `${MOCK_BUGGY.battery}%`,
+                      backgroundColor: MOCK_BUGGY.battery > 60 ? '#10b981' : MOCK_BUGGY.battery > 30 ? '#f59e0b' : '#ef4444'
+                    }}
                   />
                 </div>
               </div>
-              {/* Buggy Status */}
-              <div>
-                <span
-                  className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold border ${getBuggyStatusColor(
-                    MOCK_BUGGY.status
-                  )}`}
-                >
-                  {MOCK_BUGGY.status}
-                </span>
-              </div>
               {/* Last Serviced */}
-              <div className="flex items-center gap-2 text-sm text-slate-600">
-                <Calendar size={12} />
-                <span>Last serviced: {MOCK_BUGGY.lastServiced}</span>
+              <div>
+                <div className="flex items-center gap-2 text-sm" style={{ color: '#ffffff' }}>
+                  <Calendar size={16} />
+                  <span>Last serviced: {MOCK_BUGGY.lastServiced}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -444,18 +447,19 @@ export const DriverDashboard: React.FC = () => {
         {/* 2. Current Task Block */}
         {currentTask.state !== "completed" && (
           <div
-            className={`bg-white rounded-xl p-6 border-2 shadow-lg mb-6 ${getPriorityBorderClass(
-              currentTask.priority
-            )}`}
+            className={`bg-white rounded-xl border shadow-lg mb-8 ${getPriorityBorderClass(currentTask.priority)}`}
+            style={{ 
+              padding: '32px 28px'
+            }}
           >
-            <div className="flex items-start justify-between mb-4">
+            <div className="flex items-start justify-between mb-6">
               <div className="flex items-center gap-3">
                 <div
                   className={`p-2 rounded-lg ${getTaskTypeColor(
                     currentTask.type
                   )}`}
                 >
-                  <TaskTypeIcon size={20} />
+                  <TaskTypeIcon size={16} />
                 </div>
                 <div>
                   <h3 className="text-lg font-manrope font-bold text-slate-900">
@@ -472,7 +476,7 @@ export const DriverDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-4 mb-6">
+            <div className="space-y-4 mb-6 pt-2">
               {/* Location From → To */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 p-4 bg-slate-50 rounded-xl border border-slate-200">
@@ -483,7 +487,7 @@ export const DriverDashboard: React.FC = () => {
                     {currentTask.from}
                   </p>
                 </div>
-                <ArrowRight size={20} className="text-slate-400" />
+                <ArrowRight size={16} className="text-slate-400" />
                 <div className="flex-1 p-4 bg-slate-50 rounded-xl border border-slate-200">
                   <p className="text-xs font-semibold text-slate-500 uppercase mb-1">
                     To
@@ -497,7 +501,7 @@ export const DriverDashboard: React.FC = () => {
               {/* Passenger Count & Notes */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                  <Users size={20} className="text-slate-400" />
+                  <Users size={16} className="text-slate-400" />
                   <div>
                     <p className="text-xs font-semibold text-slate-500 uppercase">
                       Passengers
@@ -509,7 +513,7 @@ export const DriverDashboard: React.FC = () => {
                 </div>
                 {currentTask.notes && (
                   <div className="flex items-start gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                    <FileText size={20} className="text-slate-400" />
+                    <FileText size={16} className="text-slate-400" />
                     <div>
                       <p className="text-xs font-semibold text-slate-500 uppercase">
                         Notes
@@ -525,26 +529,26 @@ export const DriverDashboard: React.FC = () => {
               {/* Assigned By & Time */}
               <div className="flex items-center justify-between text-sm text-slate-600 pt-2 border-t border-slate-200">
                 <div className="flex items-center gap-2">
-                  <User size={14} />
+                  <User size={16} />
                   <span>Assigned by: {currentTask.assignedBy}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Clock size={14} />
+                  <Clock size={16} />
                   <span>{currentTask.timeAssigned}</span>
                 </div>
               </div>
             </div>
 
             {/* CTA Row */}
-            <div className="pt-4 border-t border-slate-200">
+            <div className="pt-6 border-t border-slate-200 mt-6">
               {getCurrentTaskCTAs()}
             </div>
           </div>
         )}
 
         {/* 3. Upcoming Tasks List */}
-        <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-sm mb-6">
-          <h3 className="text-lg font-manrope font-bold text-slate-900 mb-4">
+        <div className="rounded-xl shadow-sm mb-8" style={{ backgroundColor: '#16213e', border: '1px solid rgba(255,255,255,0.1)', padding: '32px 28px' }}>
+          <h3 className="text-lg font-manrope font-bold mb-5" style={{ color: '#ffffff' }}>
             Upcoming Tasks
           </h3>
           <div className="space-y-3">
@@ -553,18 +557,21 @@ export const DriverDashboard: React.FC = () => {
               return (
                 <div
                   key={task.id}
-                  className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200 hover:border-[#0f3460] transition-colors"
+                  className="flex items-center gap-4 p-4 rounded-xl transition-colors"
+                  style={{ backgroundColor: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)' }}
+                  onMouseEnter={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'}
+                  onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'}
                 >
                   <div
                     className={`p-2 rounded-lg ${getTaskTypeColor(task.type)}`}
                   >
-                    <TaskIcon size={18} />
+                    <TaskIcon size={16} />
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold" style={{ color: '#ffffff' }}>
                       {task.to}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs" style={{ color: 'rgba(223,230,242,0.6)' }}>
                       {task.timeAssigned}
                     </p>
                   </div>
